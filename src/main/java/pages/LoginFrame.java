@@ -35,30 +35,52 @@ public class LoginFrame extends JFrame {
         title.setFont(new Font("SansSerif", Font.BOLD, 16));
         content.add(title, BorderLayout.NORTH);
 
+        // --- 여기부터 교체 ---
         JPanel formPanel = new JPanel(new GridBagLayout());
-        GridBagConstraints gbc = new GridBagConstraints();
-        gbc.insets = new Insets(8, 8, 8, 8);
-        gbc.anchor = GridBagConstraints.WEST;
-        gbc.fill = GridBagConstraints.HORIZONTAL;
 
-        Dimension fieldSize = new Dimension(220, 32);
+// 라벨용 constraints
+        GridBagConstraints l = new GridBagConstraints();
+        l.insets = new Insets(8, 8, 8, 8);
+        l.anchor = GridBagConstraints.EAST;
+        l.fill = GridBagConstraints.NONE;
+        l.weightx = 0;
+
+// 필드용 constraints
+        GridBagConstraints f = new GridBagConstraints();
+        f.insets = new Insets(8, 8, 8, 8);
+        f.anchor = GridBagConstraints.WEST;
+        f.fill = GridBagConstraints.HORIZONTAL;
+        f.weightx = 1.0;        // ✅ 핵심: 남는 가로 공간을 필드가 먹게
+        f.ipady = 10;           // ✅ 높이 체감(선택)
+
+// 폰트/스타일은 유지
         Font fieldFont = new Font("SansSerif", Font.PLAIN, 16);
-        userIdField.setPreferredSize(fieldSize);
         userIdField.setFont(fieldFont);
-        passwordField.setPreferredSize(fieldSize);
+        userIdField.setForeground(Color.BLACK);
+        userIdField.setBackground(Color.WHITE);
+        userIdField.setCaretColor(Color.BLACK);
+
         passwordField.setFont(fieldFont);
+        passwordField.setForeground(Color.BLACK);
+        passwordField.setBackground(Color.WHITE);
+        passwordField.setCaretColor(Color.BLACK);
 
-        gbc.gridx = 0;
-        gbc.gridy = 0;
-        formPanel.add(new JLabel("아이디"), gbc);
-        gbc.gridx = 1;
-        formPanel.add(userIdField, gbc);
+// preferredSize 대신 columns가 더 안정적 (GridBag에서 특히)
+        userIdField.setColumns(20);
+        passwordField.setColumns(20);
 
-        gbc.gridx = 0;
-        gbc.gridy++;
-        formPanel.add(new JLabel("비밀번호"), gbc);
-        gbc.gridx = 1;
-        formPanel.add(passwordField, gbc);
+// 배치
+        l.gridx = 0; l.gridy = 0;
+        formPanel.add(new JLabel("아이디"), l);
+        f.gridx = 1; f.gridy = 0;
+        formPanel.add(userIdField, f);
+
+        l.gridx = 0; l.gridy = 1;
+        formPanel.add(new JLabel("비밀번호"), l);
+        f.gridx = 1; f.gridy = 1;
+        formPanel.add(passwordField, f);
+// --- 여기까지 교체 ---
+
 
         content.add(formPanel, BorderLayout.CENTER);
 
