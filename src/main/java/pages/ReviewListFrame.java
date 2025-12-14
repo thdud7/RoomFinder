@@ -3,6 +3,7 @@ package pages;
 import context.AppContext;
 import model.Review;
 import model.Zone;
+import model.User;
 import service.ReviewService;
 import service.ZoneService;
 
@@ -27,6 +28,8 @@ public class ReviewListFrame extends CommonFrame {
     private final JPanel imagePreviewPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 10));
     private final JScrollPane imageScrollPane = new JScrollPane(imagePreviewPanel);
     private final JTextArea reviewContentArea = new JTextArea();
+    private final JButton deleteButton = new JButton("삭제");
+    private Review selectedReview;
 
     public ReviewListFrame(int zoneId) {
         this.zoneService = AppContext.zoneService();
@@ -119,10 +122,21 @@ public class ReviewListFrame extends CommonFrame {
         imageScrollPane.setPreferredSize(new Dimension(0, 220));
         imageScrollPane.setVisible(false);
 
+        deleteButton.setEnabled(false);
+        deleteButton.addActionListener(e -> deleteSelectedReview());
+        JPanel actionPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        actionPanel.setOpaque(false);
+        actionPanel.add(deleteButton);
+
+        JPanel imageWrapper = new JPanel(new BorderLayout());
+        imageWrapper.setOpaque(false);
+        imageWrapper.add(imageScrollPane, BorderLayout.CENTER);
+        imageWrapper.add(actionPanel, BorderLayout.SOUTH);
+
         JPanel panel = new JPanel(new BorderLayout(0, 10));
         panel.add(detailScroll, BorderLayout.NORTH);
         panel.add(contentScroll, BorderLayout.CENTER);
-        panel.add(imageScrollPane, BorderLayout.SOUTH);
+        panel.add(imageWrapper, BorderLayout.SOUTH);
         return panel;
     }
 
@@ -135,6 +149,8 @@ public class ReviewListFrame extends CommonFrame {
             reviewDetailArea.setText("등록된 후기가 없습니다. 하단의 '글 쓰기' 버튼으로 새로운 후기를 작성해보세요.");
             reviewContentArea.setText("등록된 후기가 없습니다.");
             imageScrollPane.setVisible(false);
+            deleteButton.setEnabled(false);
+            selectedReview = null;
         }
         refreshZoneStats();
     }
@@ -146,6 +162,7 @@ public class ReviewListFrame extends CommonFrame {
     }
 
     private void showReviewDetails(Review review) {
+        selectedReview = review;
         if (review == null) {
             reviewDetailArea.setText("후기를 선택하세요.");
             imagePreviewPanel.removeAll();
@@ -153,23 +170,25 @@ public class ReviewListFrame extends CommonFrame {
             imagePreviewPanel.repaint();
             imageScrollPane.setVisible(false);
             reviewContentArea.setText("후기를 선택하세요.");
+            deleteButton.setEnabled(false);
             return;
         }
         String detail = String.format(
-                "[%s]%n평점: %d점%n보증금: %s%n월세: %s%n관리비 포함: %s%n작성일: %s%n작성자: %s (%s)",
+                "[%s]%n제목: %s%n평점: %d점%n보증금: %s%n월세: %s%n관리비 포함: %s%n작성일: %s%n작성자: %s",
                 zoneNameLabel.getText(),
+                formattedTitle(review),
                 review.getRating(),
                 formatMoney(review.getDeposit()),
                 formatMoney(review.getMonthly()),
                 review.isMaintenanceIncluded() ? "예" : "아니오",
                 review.getDate(),
-                review.getNickname(),
-                review.getUserId()
+                review.getNickname()
         );
         reviewDetailArea.setText(detail);
         reviewDetailArea.setCaretPosition(0);
         updateImagePreview(review);
         updateReviewContentBox(review);
+        updateDeleteButtonState(review);
     }
 
     private void openReviewForm() {
@@ -191,6 +210,13 @@ public class ReviewListFrame extends CommonFrame {
 
     private String formatMoney(int value) {
         return value > 0 ? value + "만원" : "정보 없음";
+    }
+
+    private String formattedTitle(Review review) {
+        if (review.getTitle() == null || review.getTitle().isBlank()) {
+            return "제목 없음";
+        }
+        return review.getTitle();
     }
 
     private void updateImagePreview(Review review) {
@@ -218,6 +244,39 @@ public class ReviewListFrame extends CommonFrame {
                 : review.getContent();
         reviewContentArea.setText(content);
         reviewContentArea.setCaretPosition(0);
+    }
+
+    private void updateDeleteButtonState(Review review) {
+        if (review == null) {
+            deleteButton.setEnabled(false);
+            deleteButton.setToolTipText(null);
+            return;
+        }
+        User currentUser = getCurrentUser();
+        boolean canDelete = currentUser != null && currentUser.getId().equals(review.getUserId());
+        deleteButton.setEnabled(canDelete);
+        deleteButton.setToolTipText(canDelete ? null : "본인이 작성한 후기만 삭제할 수 있습니다.");
+    }
+
+    private void deleteSelectedReview() {
+        if (selectedReview == null) {
+            return;
+        }
+        User currentUser = getCurrentUser();
+        if (currentUser == null || !currentUser.getId().equals(selectedReview.getUserId())) {
+            JOptionPane.showMessageDialog(this, "본인이 작성한 후기만 삭제할 수 있습니다.", "삭제 불가", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        int confirm = JOptionPane.showConfirmDialog(this,
+                "선택한 후기를 삭제하시겠습니까?",
+                "후기 삭제",
+                JOptionPane.YES_NO_OPTION);
+        if (confirm != JOptionPane.YES_OPTION) {
+            return;
+        }
+        reviewService.deleteReview(selectedReview.getId());
+        JOptionPane.showMessageDialog(this, "후기가 삭제되었습니다.", "삭제 완료", JOptionPane.INFORMATION_MESSAGE);
+        loadReviews();
     }
 
     private JLabel createImageLabel(String path) {
@@ -273,7 +332,7 @@ public class ReviewListFrame extends CommonFrame {
                                                       boolean isSelected, boolean cellHasFocus) {
             if (review != null) {
                 thumbnailLabel.setIcon(new ImageIcon(loadThumbnail(review)));
-                titleLabel.setText(String.format("%s · %d점", review.getNickname(), review.getRating()));
+                titleLabel.setText(String.format("%s · %d점", titleOrDefault(review), review.getRating()));
                 priceLabel.setText(String.format("보증금 %s / 월세 %s", formatMoneyStatic(review.getDeposit()), formatMoneyStatic(review.getMonthly())));
             } else {
                 thumbnailLabel.setIcon(null);
@@ -303,6 +362,13 @@ public class ReviewListFrame extends CommonFrame {
 
         private static String formatMoneyStatic(int value) {
             return value > 0 ? value + "만원" : "정보 없음";
+        }
+
+        private static String titleOrDefault(Review review) {
+            if (review.getTitle() == null || review.getTitle().isBlank()) {
+                return "제목 없음";
+            }
+            return review.getTitle();
         }
 
         private static File resolveImageFileStatic(String path) {

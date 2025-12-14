@@ -34,6 +34,7 @@ public class ReviewFormFrame extends CommonFrame {
     private final User currentUser;
 
     private final JLabel authorLabel = new JLabel();
+    private final JTextField titleField = new JTextField(20);
     private final JSpinner ratingSpinner = new JSpinner(new SpinnerNumberModel(4, 1, 5, 1));
     private final JTextField depositField = new JTextField("0", 6);
     private final JTextField monthlyField = new JTextField("0", 6);
@@ -91,6 +92,7 @@ public class ReviewFormFrame extends CommonFrame {
         gbc.gridy = 0;
 
         addRow(formPanel, gbc, "작성자", authorLabel);
+        addRow(formPanel, gbc, "제목", titleField);
         addRow(formPanel, gbc, "평점 (1~5)", ratingSpinner);
         addRow(formPanel, gbc, "보증금(만원)", depositField);
         addRow(formPanel, gbc, "월세(만원)", monthlyField);
@@ -145,6 +147,7 @@ public class ReviewFormFrame extends CommonFrame {
                     zoneId,
                     currentUser.getId(),
                     currentUser.getNickname(),
+                    titleField.getText(),
                     (Integer) ratingSpinner.getValue(),
                     deposit,
                     monthly,

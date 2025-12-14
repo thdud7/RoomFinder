@@ -47,6 +47,9 @@ public class CommonFrame extends JFrame {
         logoutButton.setFocusPainted(false);
         logoutButton.setBackground(new Color(220, 53, 69));
         logoutButton.setForeground(Color.WHITE);
+        logoutButton.setOpaque(true);
+        logoutButton.setBorderPainted(false);
+        logoutButton.setFocusPainted(false);
         logoutButton.addActionListener(e -> logout());
 
         JPanel rightPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 20));

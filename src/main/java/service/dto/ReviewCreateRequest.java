@@ -10,6 +10,7 @@ public class ReviewCreateRequest {
     private final int zoneId;
     private final String userId;
     private final String nickname;
+    private final String title;
     private final int rating;
     private final int deposit;
     private final int monthly;
@@ -21,6 +22,7 @@ public class ReviewCreateRequest {
     public ReviewCreateRequest(int zoneId,
                                String userId,
                                String nickname,
+                               String title,
                                int rating,
                                int deposit,
                                int monthly,
@@ -31,6 +33,7 @@ public class ReviewCreateRequest {
         this.zoneId = zoneId;
         this.userId = userId;
         this.nickname = nickname;
+        this.title = title;
         this.rating = rating;
         this.deposit = deposit;
         this.monthly = monthly;
@@ -50,6 +53,10 @@ public class ReviewCreateRequest {
 
     public String getNickname() {
         return nickname;
+    }
+
+    public String getTitle() {
+        return title;
     }
 
     public int getRating() {

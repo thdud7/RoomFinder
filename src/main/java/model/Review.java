@@ -11,6 +11,7 @@ public class Review {
     private int zoneId;
     private String userId;
     private String nickname;
+    private String title;
     private int rating;
     private int deposit;
     private int monthly;
@@ -26,6 +27,7 @@ public class Review {
                   int zoneId,
                   String userId,
                   String nickname,
+                  String title,
                   int rating,
                   int deposit,
                   int monthly,
@@ -37,6 +39,7 @@ public class Review {
         this.zoneId = zoneId;
         this.userId = userId;
         this.nickname = nickname;
+        this.title = title;
         this.rating = rating;
         this.deposit = deposit;
         this.monthly = monthly;
@@ -76,6 +79,14 @@ public class Review {
 
     public void setNickname(String nickname) {
         this.nickname = nickname;
+    }
+
+    public String getTitle() {
+        return title;
+    }
+
+    public void setTitle(String title) {
+        this.title = title;
     }
 
     public int getRating() {

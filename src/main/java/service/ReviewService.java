@@ -53,6 +53,7 @@ public class ReviewService {
         validateRating(request.getRating());
         validateMoney(request.getDeposit(), "보증금");
         validateMoney(request.getMonthly(), "월세");
+        validateTitle(request.getTitle());
         validateContent(request.getContent());
 
         int nextId = reviewRepository.findAll().stream()
@@ -61,6 +62,7 @@ public class ReviewService {
                 .orElse(100) + 1;
 
         String nickname = sanitizeNickname(request.getNickname(), user.getNickname());
+        String title = sanitizeTitle(request.getTitle());
         String date = (request.getDate() == null || request.getDate().isBlank())
                 ? LocalDate.now().toString()
                 : request.getDate();
@@ -71,6 +73,7 @@ public class ReviewService {
                 zone.getId(),
                 user.getId(),
                 nickname,
+                title,
                 request.getRating(),
                 request.getDeposit(),
                 request.getMonthly(),
@@ -95,6 +98,10 @@ public class ReviewService {
         });
         request.getNickname().ifPresent(nickname ->
                 existing.setNickname(sanitizeNickname(nickname, existing.getNickname())));
+        request.getTitle().ifPresent(title -> {
+            validateTitle(title);
+            existing.setTitle(title.trim());
+        });
         request.getRating().ifPresent(rating -> {
             validateRating(rating);
             existing.setRating(rating);
@@ -166,11 +173,24 @@ public class ReviewService {
         }
     }
 
+    private void validateTitle(String title) {
+        if (title == null || title.isBlank()) {
+            throw new IllegalArgumentException("후기 제목을 입력하세요.");
+        }
+    }
+
     private String sanitizeNickname(String provided, String fallback) {
         if (provided != null && !provided.isBlank()) {
             return provided.trim();
         }
         return fallback;
+    }
+
+    private String sanitizeTitle(String provided) {
+        if (provided == null || provided.isBlank()) {
+            throw new IllegalArgumentException("후기 제목을 입력하세요.");
+        }
+        return provided.trim();
     }
 
     private List<String> sanitizeImagePaths(List<String> paths) {

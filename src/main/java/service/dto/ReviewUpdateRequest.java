@@ -10,6 +10,7 @@ import java.util.Optional;
 public class ReviewUpdateRequest {
     private Integer zoneId;
     private String nickname;
+    private String title;
     private Integer rating;
     private Integer deposit;
     private Integer monthly;
@@ -31,6 +32,10 @@ public class ReviewUpdateRequest {
 
     public Optional<String> getNickname() {
         return Optional.ofNullable(nickname);
+    }
+
+    public Optional<String> getTitle() {
+        return Optional.ofNullable(title);
     }
 
     public Optional<Integer> getRating() {
@@ -73,6 +78,11 @@ public class ReviewUpdateRequest {
 
         public Builder nickname(String nickname) {
             request.nickname = nickname;
+            return this;
+        }
+
+        public Builder title(String title) {
+            request.title = title;
             return this;
         }
 
