@@ -11,13 +11,22 @@ import service.dto.ReviewCreateRequest;
 
 import javax.swing.*;
 import java.awt.*;
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
 import java.time.LocalDate;
-import java.util.Arrays;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import java.util.function.Consumer;
-import java.util.stream.Collectors;
 
 public class ReviewFormFrame extends CommonFrame {
+    private static final Path IMAGE_STORAGE_DIR = Paths.get("assets", "images");
+    private static final Path IMAGE_STORAGE_DIR_ABSOLUTE =
+            Paths.get(System.getProperty("user.dir")).resolve(IMAGE_STORAGE_DIR);
     private final int zoneId;
     private final Consumer<Review> onCreated;
     private final ZoneService zoneService;
@@ -30,8 +39,9 @@ public class ReviewFormFrame extends CommonFrame {
     private final JTextField monthlyField = new JTextField("0", 6);
     private final JCheckBox maintenanceCheck = new JCheckBox("관리비 포함");
     private final JTextField dateField = new JTextField(LocalDate.now().toString());
-    private final JTextField imagePathsField = new JTextField(15);
+    private final JTextField imagePathsField = new JTextField(25);
     private final JTextArea contentArea = new JTextArea(8, 20);
+    private final List<String> selectedImagePaths = new ArrayList<>();
 
     public ReviewFormFrame(int zoneId, Consumer<Review> onCreated) {
         this.zoneId = zoneId;
@@ -86,7 +96,7 @@ public class ReviewFormFrame extends CommonFrame {
         addRow(formPanel, gbc, "월세(만원)", monthlyField);
         addRow(formPanel, gbc, "", maintenanceCheck);
         addRow(formPanel, gbc, "작성일(YYYY-MM-DD)", dateField);
-        addRow(formPanel, gbc, "사진 경로(쉼표 구분)", imagePathsField);
+        addRow(formPanel, gbc, "사진 파일", createImagePickerRow());
 
         contentArea.setLineWrap(true);
         contentArea.setWrapStyleWord(true);
@@ -129,7 +139,7 @@ public class ReviewFormFrame extends CommonFrame {
             int deposit = parseIntOrZero(depositField.getText());
             int monthly = parseIntOrZero(monthlyField.getText());
             String date = dateField.getText().isBlank() ? LocalDate.now().toString() : dateField.getText().trim();
-            List<String> images = parseImagePaths(imagePathsField.getText());
+            List<String> images = List.copyOf(selectedImagePaths);
 
             ReviewCreateRequest request = new ReviewCreateRequest(
                     zoneId,
@@ -163,13 +173,77 @@ public class ReviewFormFrame extends CommonFrame {
         }
     }
 
-    private List<String> parseImagePaths(String text) {
-        if (text == null || text.isBlank()) {
-            return List.of();
+    private JComponent createImagePickerRow() {
+        JPanel panel = new JPanel(new BorderLayout(8, 0));
+        imagePathsField.setEditable(false);
+        updateImagePathPreview();
+        JButton pickerButton = new JButton("파일 선택");
+        pickerButton.addActionListener(e -> chooseImageFiles());
+        panel.add(imagePathsField, BorderLayout.CENTER);
+        panel.add(pickerButton, BorderLayout.EAST);
+        return panel;
+    }
+
+    private void chooseImageFiles() {
+        JFileChooser chooser = new JFileChooser();
+        chooser.setDialogTitle("사진 파일 선택");
+        chooser.setMultiSelectionEnabled(true);
+        chooser.setFileSelectionMode(JFileChooser.FILES_ONLY);
+        int result = chooser.showOpenDialog(this);
+        if (result == JFileChooser.APPROVE_OPTION) {
+            File[] files = chooser.getSelectedFiles();
+            if (files == null || files.length == 0) {
+                File single = chooser.getSelectedFile();
+                files = single == null ? new File[0] : new File[]{single};
+            }
+            try {
+                selectedImagePaths.clear();
+                for (File file : files) {
+                    if (file != null) {
+                        selectedImagePaths.add(storeImageFile(file));
+                    }
+                }
+                updateImagePathPreview();
+            } catch (IOException ex) {
+                JOptionPane.showMessageDialog(this,
+                        "파일을 저장하는 중 오류가 발생했습니다: " + ex.getMessage(),
+                        "파일 저장 오류",
+                        JOptionPane.ERROR_MESSAGE);
+            }
         }
-        return Arrays.stream(text.split(","))
-                .map(String::trim)
-                .filter(s -> !s.isBlank())
-                .collect(Collectors.toList());
+    }
+
+    private void updateImagePathPreview() {
+        if (selectedImagePaths.isEmpty()) {
+            imagePathsField.setText("선택된 파일 없음");
+        } else {
+            imagePathsField.setText(String.join(", ", selectedImagePaths));
+        }
+    }
+
+    private String storeImageFile(File source) throws IOException {
+        if (source == null || !source.exists()) {
+            throw new IOException("존재하지 않는 파일입니다.");
+        }
+        Files.createDirectories(IMAGE_STORAGE_DIR_ABSOLUTE);
+        String extension = getFileExtension(source.getName());
+        String uniqueName = "img_" + System.currentTimeMillis() + "_" + UUID.randomUUID().toString().substring(0, 8);
+        if (!extension.isBlank()) {
+            uniqueName += "." + extension;
+        }
+        Path target = IMAGE_STORAGE_DIR_ABSOLUTE.resolve(uniqueName);
+        Files.copy(source.toPath(), target, StandardCopyOption.REPLACE_EXISTING);
+        return IMAGE_STORAGE_DIR.resolve(uniqueName).toString().replace("\\", "/");
+    }
+
+    private String getFileExtension(String filename) {
+        if (filename == null) {
+            return "";
+        }
+        int idx = filename.lastIndexOf('.');
+        if (idx == -1 || idx == filename.length() - 1) {
+            return "";
+        }
+        return filename.substring(idx + 1);
     }
 }

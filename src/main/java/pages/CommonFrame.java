@@ -21,28 +21,42 @@ public class CommonFrame extends JFrame {
         nav.setBackground(new Color(0,102,179));
         nav.setPreferredSize(new Dimension(0, 80));
 
-        JLabel title = new JLabel("🏠  어디에 살지?");
-        title.setForeground(Color.WHITE);
-        title.setFont(new Font("SansSerif", Font.BOLD, 20));
-        title.setBorder(BorderFactory.createEmptyBorder(10, 20, 10, 0));
-
         JButton homeButton = new JButton("메인 지도");
         homeButton.setFocusPainted(false);
         homeButton.setBackground(Color.WHITE);
         homeButton.setForeground(new Color(0, 102, 179));
         homeButton.addActionListener(e -> navigateHome());
+        JPanel leftPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 20, 20));
+        leftPanel.setOpaque(false);
+        leftPanel.add(homeButton);
+
+        JLabel title = new JLabel("🏠  어디에 살지?");
+        title.setForeground(Color.WHITE);
+        title.setFont(new Font("SansSerif", Font.BOLD, 20));
+        title.setBorder(BorderFactory.createEmptyBorder(10, 0, 10, 0));
         JPanel centerPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 0, 20));
         centerPanel.setOpaque(false);
-        centerPanel.add(homeButton);
+        centerPanel.add(title);
 
         JLabel user = new JLabel(getCurrentUserLabel());
         user.setForeground(Color.WHITE);
         user.setFont(new Font("SansSerif", Font.PLAIN, 16));
-        user.setBorder(BorderFactory.createEmptyBorder(10, 0, 10, 20));
+        user.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
 
-        nav.add(title, BorderLayout.WEST);
+        JButton logoutButton = new JButton("로그아웃");
+        logoutButton.setFocusPainted(false);
+        logoutButton.setBackground(new Color(220, 53, 69));
+        logoutButton.setForeground(Color.WHITE);
+        logoutButton.addActionListener(e -> logout());
+
+        JPanel rightPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 20));
+        rightPanel.setOpaque(false);
+        rightPanel.add(user);
+        rightPanel.add(logoutButton);
+
+        nav.add(leftPanel, BorderLayout.WEST);
         nav.add(centerPanel, BorderLayout.CENTER);
-        nav.add(user, BorderLayout.EAST);
+        nav.add(rightPanel, BorderLayout.EAST);
 
         return nav;
     }
@@ -60,5 +74,11 @@ public class CommonFrame extends JFrame {
 
     protected User getCurrentUser() {
         return SessionContext.getCurrentUser().orElse(null);
+    }
+
+    protected void logout() {
+        SessionContext.clear();
+        dispose();
+        SwingUtilities.invokeLater(LoginFrame::new);
     }
 }

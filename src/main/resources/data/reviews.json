@@ -46,4 +46,52 @@
   "content" : "ㅇㅇ",
   "date" : "2025-12-05",
   "imagePaths" : [ ]
+}, {
+  "id" : 203,
+  "zoneId" : 1,
+  "userId" : "1234",
+  "nickname" : "컴공21",
+  "rating" : 1,
+  "deposit" : 300,
+  "monthly" : 50,
+  "maintenanceIncluded" : true,
+  "content" : "방음최악",
+  "date" : "2025-12-14",
+  "imagePaths" : [ ]
+}, {
+  "id" : 204,
+  "zoneId" : 2,
+  "userId" : "1234",
+  "nickname" : "컴공21",
+  "rating" : 2,
+  "deposit" : 300,
+  "monthly" : 50,
+  "maintenanceIncluded" : true,
+  "content" : "개최악",
+  "date" : "2025-12-14",
+  "imagePaths" : [ "/Users/soyoung/Documents/projects/javaproject/RoomFinder/src/main/resources/assets/map.png" ]
+}, {
+  "id" : 205,
+  "zoneId" : 2,
+  "userId" : "1234",
+  "nickname" : "컴공21",
+  "rating" : 4,
+  "deposit" : 0,
+  "monthly" : 0,
+  "maintenanceIncluded" : false,
+  "content" : "ㅇㅇ",
+  "date" : "2025-12-14",
+  "imagePaths" : [ "/Users/soyoung/Documents/projects/nextInha/nextInha-front/src/assets/icons/icon-naverpay.svg" ]
+}, {
+  "id" : 206,
+  "zoneId" : 2,
+  "userId" : "1234",
+  "nickname" : "컴공21",
+  "rating" : 4,
+  "deposit" : 0,
+  "monthly" : 0,
+  "maintenanceIncluded" : false,
+  "content" : "ㄹㄹㄹㄹㄹ",
+  "date" : "2025-12-14",
+  "imagePaths" : [ "/Users/soyoung/aaaaaa.jpg" ]
 } ]

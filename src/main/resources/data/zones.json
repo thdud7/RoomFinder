@@ -1,13 +1,31 @@
 [ {
+  "id" : 3,
+  "name" : "후문",
+  "description" : "정문과 후문 사이 상권 밀집 구역",
+  "averageRating" : 0.0,
+  "reviewCount" : 0
+}, {
+  "id" : 4,
+  "name" : "학산 소극장",
+  "description" : "신축 빌라와 오피스텔이 모여있는 구역",
+  "averageRating" : 0.0,
+  "reviewCount" : 0
+}, {
+  "id" : 5,
+  "name" : "정문",
+  "description" : "지하철역 인근 대규모 주거 지역",
+  "averageRating" : 0.0,
+  "reviewCount" : 0
+}, {
   "id" : 1,
-  "name" : "정문 원룸촌",
+  "name" : "쪽문",
   "description" : "정문 근처 원룸 밀집 지역",
-  "averageRating" : 4.5,
-  "reviewCount" : 2
+  "averageRating" : 3.3,
+  "reviewCount" : 3
 }, {
   "id" : 2,
-  "name" : "후문 고시원/원룸",
+  "name" : "약사",
   "description" : "조용하지만 오래된 건물 많음",
-  "averageRating" : 3.0,
-  "reviewCount" : 2
+  "averageRating" : 3.2,
+  "reviewCount" : 5
 } ]

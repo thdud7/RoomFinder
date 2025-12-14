@@ -9,6 +9,7 @@ import service.ZoneService;
 import javax.swing.*;
 import javax.swing.border.TitledBorder;
 import java.awt.*;
+import java.io.File;
 import java.util.Optional;
 
 public class ReviewListFrame extends CommonFrame {
@@ -23,6 +24,9 @@ public class ReviewListFrame extends CommonFrame {
     private final DefaultListModel<Review> reviewListModel = new DefaultListModel<>();
     private final JList<Review> reviewList = new JList<>(reviewListModel);
     private final JTextArea reviewDetailArea = new JTextArea();
+    private final JPanel imagePreviewPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 10));
+    private final JScrollPane imageScrollPane = new JScrollPane(imagePreviewPanel);
+    private final JTextArea reviewContentArea = new JTextArea();
 
     public ReviewListFrame(int zoneId) {
         this.zoneService = AppContext.zoneService();
@@ -98,9 +102,28 @@ public class ReviewListFrame extends CommonFrame {
         reviewDetailArea.setWrapStyleWord(true);
         reviewDetailArea.setText("후기를 선택하세요.");
 
-        JScrollPane scrollPane = new JScrollPane(reviewDetailArea);
-        scrollPane.setBorder(new TitledBorder("후기 상세"));
-        return scrollPane;
+        reviewContentArea.setEditable(false);
+        reviewContentArea.setLineWrap(true);
+        reviewContentArea.setWrapStyleWord(true);
+        reviewContentArea.setText("후기 내용을 선택하면 여기 표시됩니다.");
+
+        JScrollPane detailScroll = new JScrollPane(reviewDetailArea);
+        detailScroll.setBorder(new TitledBorder("작성 정보"));
+
+        JScrollPane contentScroll = new JScrollPane(reviewContentArea);
+        contentScroll.setBorder(new TitledBorder("후기 내용"));
+        contentScroll.setPreferredSize(new Dimension(0, 160));
+
+        imagePreviewPanel.setBorder(null);
+        imageScrollPane.setBorder(BorderFactory.createEmptyBorder());
+        imageScrollPane.setPreferredSize(new Dimension(0, 220));
+        imageScrollPane.setVisible(false);
+
+        JPanel panel = new JPanel(new BorderLayout(0, 10));
+        panel.add(detailScroll, BorderLayout.NORTH);
+        panel.add(contentScroll, BorderLayout.CENTER);
+        panel.add(imageScrollPane, BorderLayout.SOUTH);
+        return panel;
     }
 
     private void loadReviews() {
@@ -110,6 +133,8 @@ public class ReviewListFrame extends CommonFrame {
             reviewList.setSelectedIndex(0);
         } else {
             reviewDetailArea.setText("등록된 후기가 없습니다. 하단의 '글 쓰기' 버튼으로 새로운 후기를 작성해보세요.");
+            reviewContentArea.setText("등록된 후기가 없습니다.");
+            imageScrollPane.setVisible(false);
         }
         refreshZoneStats();
     }
@@ -123,13 +148,15 @@ public class ReviewListFrame extends CommonFrame {
     private void showReviewDetails(Review review) {
         if (review == null) {
             reviewDetailArea.setText("후기를 선택하세요.");
+            imagePreviewPanel.removeAll();
+            imagePreviewPanel.revalidate();
+            imagePreviewPanel.repaint();
+            imageScrollPane.setVisible(false);
+            reviewContentArea.setText("후기를 선택하세요.");
             return;
         }
-        String images = review.getImagePaths().isEmpty()
-                ? "없음"
-                : String.join(", ", review.getImagePaths());
         String detail = String.format(
-                "[%s]%n평점: %d점%n보증금: %s%n월세: %s%n관리비 포함: %s%n작성일: %s%n작성자: %s (%s)%n사진: %s%n%n%s",
+                "[%s]%n평점: %d점%n보증금: %s%n월세: %s%n관리비 포함: %s%n작성일: %s%n작성자: %s (%s)",
                 zoneNameLabel.getText(),
                 review.getRating(),
                 formatMoney(review.getDeposit()),
@@ -137,12 +164,12 @@ public class ReviewListFrame extends CommonFrame {
                 review.isMaintenanceIncluded() ? "예" : "아니오",
                 review.getDate(),
                 review.getNickname(),
-                review.getUserId(),
-                images,
-                review.getContent()
+                review.getUserId()
         );
         reviewDetailArea.setText(detail);
         reviewDetailArea.setCaretPosition(0);
+        updateImagePreview(review);
+        updateReviewContentBox(review);
     }
 
     private void openReviewForm() {
@@ -166,15 +193,127 @@ public class ReviewListFrame extends CommonFrame {
         return value > 0 ? value + "만원" : "정보 없음";
     }
 
-    private static class ReviewSummaryRenderer extends DefaultListCellRenderer {
-        @Override
-        public Component getListCellRendererComponent(JList<?> list, Object value, int index,
-                                                      boolean isSelected, boolean cellHasFocus) {
-            Component comp = super.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus);
-            if (value instanceof Review review) {
-                ((JLabel) comp).setText(String.format("%s · %d점 (%s)", review.getNickname(), review.getRating(), review.getDate()));
+    private void updateImagePreview(Review review) {
+        imagePreviewPanel.removeAll();
+        if (review.getImagePaths().isEmpty()) {
+            imageScrollPane.setVisible(false);
+        } else {
+            for (String path : review.getImagePaths()) {
+                JLabel label = createImageLabel(path);
+                imagePreviewPanel.add(label);
             }
-            return comp;
+            imageScrollPane.setVisible(true);
+        }
+        imagePreviewPanel.revalidate();
+        imagePreviewPanel.repaint();
+    }
+
+    private void updateReviewContentBox(Review review) {
+        if (review == null) {
+            reviewContentArea.setText("후기를 선택하세요.");
+            return;
+        }
+        String content = review.getContent() == null || review.getContent().isBlank()
+                ? "작성된 내용이 없습니다."
+                : review.getContent();
+        reviewContentArea.setText(content);
+        reviewContentArea.setCaretPosition(0);
+    }
+
+    private JLabel createImageLabel(String path) {
+        File file = resolveImageFile(path);
+        if (file == null || !file.exists()) {
+            return new JLabel("파일 없음: " + path);
+        }
+        ImageIcon icon = new ImageIcon(file.getAbsolutePath());
+        Image scaled = icon.getImage().getScaledInstance(220, 160, Image.SCALE_SMOOTH);
+        JLabel label = new JLabel(new ImageIcon(scaled));
+        label.setToolTipText(file.getAbsolutePath());
+        label.setBorder(BorderFactory.createLineBorder(Color.DARK_GRAY));
+        return label;
+    }
+
+    private File resolveImageFile(String path) {
+        if (path == null || path.isBlank()) {
+            return null;
+        }
+        File file = new File(path);
+        if (file.isAbsolute()) {
+            return file;
+        }
+        return new File(System.getProperty("user.dir"), path);
+    }
+
+    private static class ReviewSummaryRenderer extends JPanel implements ListCellRenderer<Review> {
+        private static final Dimension THUMB_SIZE = new Dimension(80, 60);
+        private final JLabel thumbnailLabel = new JLabel();
+        private final JLabel titleLabel = new JLabel();
+        private final JLabel priceLabel = new JLabel();
+
+        ReviewSummaryRenderer() {
+            setLayout(new BorderLayout(10, 0));
+            thumbnailLabel.setPreferredSize(THUMB_SIZE);
+            thumbnailLabel.setBorder(BorderFactory.createLineBorder(Color.LIGHT_GRAY));
+            thumbnailLabel.setHorizontalAlignment(SwingConstants.CENTER);
+            thumbnailLabel.setVerticalAlignment(SwingConstants.CENTER);
+
+            JPanel textPanel = new JPanel(new GridLayout(2, 1));
+            titleLabel.setFont(titleLabel.getFont().deriveFont(Font.BOLD));
+            priceLabel.setForeground(Color.DARK_GRAY);
+            textPanel.add(titleLabel);
+            textPanel.add(priceLabel);
+
+            add(thumbnailLabel, BorderLayout.WEST);
+            add(textPanel, BorderLayout.CENTER);
+            setBorder(BorderFactory.createEmptyBorder(6, 6, 6, 6));
+        }
+
+        @Override
+        public Component getListCellRendererComponent(JList<? extends Review> list, Review review, int index,
+                                                      boolean isSelected, boolean cellHasFocus) {
+            if (review != null) {
+                thumbnailLabel.setIcon(new ImageIcon(loadThumbnail(review)));
+                titleLabel.setText(String.format("%s · %d점", review.getNickname(), review.getRating()));
+                priceLabel.setText(String.format("보증금 %s / 월세 %s", formatMoneyStatic(review.getDeposit()), formatMoneyStatic(review.getMonthly())));
+            } else {
+                thumbnailLabel.setIcon(null);
+                titleLabel.setText("후기 없음");
+                priceLabel.setText("");
+            }
+
+            if (isSelected) {
+                setBackground(list.getSelectionBackground());
+                setForeground(list.getSelectionForeground());
+            } else {
+                setBackground(list.getBackground());
+                setForeground(list.getForeground());
+            }
+            setOpaque(true);
+            return this;
+        }
+
+        private Image loadThumbnail(Review review) {
+            File file = resolveImageFileStatic(review.getImagePaths().stream().findFirst().orElse(null));
+            if (file == null || !file.exists()) {
+                file = new File("assets/images/default.png"); // TODO: replace with actual default image
+            }
+            ImageIcon icon = new ImageIcon(file.getAbsolutePath());
+            return icon.getImage().getScaledInstance(THUMB_SIZE.width, THUMB_SIZE.height, Image.SCALE_SMOOTH);
+        }
+
+        private static String formatMoneyStatic(int value) {
+            return value > 0 ? value + "만원" : "정보 없음";
+        }
+
+        private static File resolveImageFileStatic(String path) {
+            if (path == null || path.isBlank()) {
+                return null;
+            }
+            File file = new File(path);
+            if (file.isAbsolute()) {
+                return file;
+            }
+            return new File(System.getProperty("user.dir"), path);
         }
     }
 }
