@@ -1,7 +1,7 @@
-import pages.*;
+import pages.LoginFrame;
 
 public class Main {
     public static void main(String[] args) {
-        new HomeFrame();
+        new LoginFrame();
     }
 }

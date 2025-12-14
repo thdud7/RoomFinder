@@ -1,5 +1,8 @@
 package pages;
 
+import context.SessionContext;
+import model.User;
+
 import javax.swing.*;
 import java.awt.*;
 
@@ -23,18 +26,39 @@ public class CommonFrame extends JFrame {
         title.setFont(new Font("SansSerif", Font.BOLD, 20));
         title.setBorder(BorderFactory.createEmptyBorder(10, 20, 10, 0));
 
-        JLabel user = new JLabel(getCurrentUserName() + " 님"); //사용자 이름 받아오는거 추가하기
+        JButton homeButton = new JButton("메인 지도");
+        homeButton.setFocusPainted(false);
+        homeButton.setBackground(Color.WHITE);
+        homeButton.setForeground(new Color(0, 102, 179));
+        homeButton.addActionListener(e -> navigateHome());
+        JPanel centerPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 0, 20));
+        centerPanel.setOpaque(false);
+        centerPanel.add(homeButton);
+
+        JLabel user = new JLabel(getCurrentUserLabel());
         user.setForeground(Color.WHITE);
         user.setFont(new Font("SansSerif", Font.PLAIN, 16));
         user.setBorder(BorderFactory.createEmptyBorder(10, 0, 10, 20));
 
         nav.add(title, BorderLayout.WEST);
+        nav.add(centerPanel, BorderLayout.CENTER);
         nav.add(user, BorderLayout.EAST);
 
         return nav;
     }
 
-    protected String getCurrentUserName() {
-        return "컴공21"; // 테스트용. 추후 교체 가능
+    protected void navigateHome() {
+        dispose();
+        SwingUtilities.invokeLater(HomeFrame::new);
+    }
+
+    protected String getCurrentUserLabel() {
+        return SessionContext.getCurrentUser()
+                .map(user -> user.getNickname() + " (" + user.getId() + ") 님")
+                .orElse("Guest");
+    }
+
+    protected User getCurrentUser() {
+        return SessionContext.getCurrentUser().orElse(null);
     }
 }

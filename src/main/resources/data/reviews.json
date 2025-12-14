@@ -1,0 +1,49 @@
+[ {
+  "id" : 101,
+  "zoneId" : 1,
+  "userId" : "8347",
+  "nickname" : "컴공21",
+  "rating" : 4,
+  "deposit" : 500,
+  "monthly" : 45,
+  "maintenanceIncluded" : true,
+  "content" : "방음은 약하지만 학교랑 진짜 가까워요.",
+  "date" : "2025-11-25",
+  "imagePaths" : [ "images/room_101_1.jpg" ]
+}, {
+  "id" : 102,
+  "zoneId" : 1,
+  "userId" : "1290",
+  "nickname" : "고양이좋아",
+  "rating" : 5,
+  "deposit" : 300,
+  "monthly" : 40,
+  "maintenanceIncluded" : false,
+  "content" : "채광 좋아요. 고양이가 햇볕 쬐기 좋아함.",
+  "date" : "2025-11-26",
+  "imagePaths" : [ ]
+}, {
+  "id" : 201,
+  "zoneId" : 2,
+  "userId" : "8347",
+  "nickname" : "컴공21",
+  "rating" : 3,
+  "deposit" : 200,
+  "monthly" : 35,
+  "maintenanceIncluded" : true,
+  "content" : "건물은 오래됐지만 조용해서 공부하기 좋아요.",
+  "date" : "2025-12-01",
+  "imagePaths" : [ ]
+}, {
+  "id" : 202,
+  "zoneId" : 2,
+  "userId" : "8347",
+  "nickname" : "컴공21",
+  "rating" : 3,
+  "deposit" : 1000,
+  "monthly" : 60,
+  "maintenanceIncluded" : true,
+  "content" : "ㅇㅇ",
+  "date" : "2025-12-05",
+  "imagePaths" : [ ]
+} ]
