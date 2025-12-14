@@ -9,53 +9,77 @@ import javax.swing.border.TitledBorder;
 import java.awt.*;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
-import java.util.HashMap;
+import java.net.URL;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 public class HomeFrame extends CommonFrame {
     private static final Dimension MAP_SIZE = new Dimension(1000, 600);
 
     private final ZoneService zoneService;
 
-    private final Map<Integer, Polygon> zonePolygons = new HashMap<>();
+    private final Map<Integer, Polygon> zonePolygons = new LinkedHashMap<>();
     private final List<Zone> zones;
+    private final Map<Integer, Zone> zonesById;
     private final Image mapImage;
+    private final Image originalMapImage;
+    private final int originalMapWidth;
+    private final int originalMapHeight;
 
     public HomeFrame() {
         this.zoneService = AppContext.zoneService();
+        MapImageResource mapImageResource = loadMapImage();
+        this.originalMapImage = mapImageResource.original;
+        this.mapImage = mapImageResource.scaled;
+        this.originalMapWidth = mapImageResource.originalWidth;
+        this.originalMapHeight = mapImageResource.originalHeight;
         this.zones = zoneService.getAllZones();
+        this.zonesById = zones.stream()
+                .collect(Collectors.toMap(Zone::getId, zone -> zone));
         initZoneAreas();
-        this.mapImage = loadMapImage();
+        ensureDefaultPolygons();
         buildUI();
         setVisible(true);
     }
 
     private void initZoneAreas() {
-        // 임의 구역 좌표/크기 정의 (map.png 기준)
+        // 임의 구역 좌표/크기 정의 (map.png 원본 기준)
         zonePolygons.put(1, polygon(
-                120, 120,
-                280, 110,
-                320, 200,
-                300, 300,
-                150, 320,
-                100, 220
+                1168, 332,
+                1436, 440,
+                1484, 296,
+                1548, 260,
+                1536, 220
         ));
         zonePolygons.put(2, polygon(
-                420, 210,
-                620, 200,
-                650, 260,
-                610, 360,
-                430, 330,
-                380, 250
+                1450, 440,
+                1840, 568,
+                1904, 380,
+                1758, 216,
+                1496, 294
         ));
         zonePolygons.put(3, polygon(
-                690, 230,
-                910, 230,
-                940, 310,
-                900, 380,
-                720, 360,
-                660, 280
+                1916, 384,
+                1854, 578,
+                2274, 718,
+                2334,552
+        ));
+        zonePolygons.put(4, polygon(
+                1862, 792,
+                2066, 864,
+                2266, 864,
+                2450,882,
+                2460,756,
+                2296,740,
+                1918,620
+        ));
+        zonePolygons.put(5, polygon(
+                496, 908,
+                858, 818,
+                1692,1234,
+                1588,1434
         ));
     }
 
@@ -66,11 +90,22 @@ public class HomeFrame extends CommonFrame {
         add(contentPanel, BorderLayout.CENTER);
     }
 
+    private void ensureDefaultPolygons() {
+        for (Zone zone : zones) {
+            zonePolygons.putIfAbsent(zone.getId(), defaultPolygonFor(zone.getId()));
+        }
+    }
+
     private JComponent createMapPanel() {
         MapPanel mapPanel = new MapPanel();
         JPanel wrapper = new JPanel(new BorderLayout());
         wrapper.setBorder(new TitledBorder("지도 보기"));
-        wrapper.add(mapPanel, BorderLayout.CENTER);
+
+        JPanel mapContainer = new JPanel(new GridBagLayout());
+        mapContainer.setBackground(Color.WHITE);
+        mapContainer.add(mapPanel);
+
+        wrapper.add(mapContainer, BorderLayout.CENTER);
         return wrapper;
     }
 
@@ -79,13 +114,29 @@ public class HomeFrame extends CommonFrame {
         new ReviewListFrame(zone.getId());
     }
 
-    private Image loadMapImage() {
-        ImageIcon icon = new ImageIcon("src/main/java/assets/map.png");
-        return icon.getImage()
-                .getScaledInstance(MAP_SIZE.width, MAP_SIZE.height, Image.SCALE_SMOOTH);
+    private MapImageResource loadMapImage() {
+        URL resource = HomeFrame.class.getResource("/assets/map.png");
+        if (resource == null) {
+            throw new IllegalStateException("map.png 리소스를 찾을 수 없습니다. src/main/resources/assets 에 파일이 있는지 확인하세요.");
+        }
+        ImageIcon icon = new ImageIcon(resource);
+        Image original = icon.getImage();
+        Image scaled = original.getScaledInstance(MAP_SIZE.width, MAP_SIZE.height, Image.SCALE_SMOOTH);
+        return new MapImageResource(original, scaled, icon.getIconWidth(), icon.getIconHeight());
     }
 
     private Polygon polygon(int... coordinates) {
+        if (originalMapWidth <= 0 || originalMapHeight <= 0) {
+            throw new IllegalStateException("원본 지도 크기를 불러올 수 없습니다.");
+        }
+        double scaleX = MAP_SIZE.width / (double) originalMapWidth;
+        double scaleY = MAP_SIZE.height / (double) originalMapHeight;
+        int[] scaled = new int[coordinates.length];
+        for (int i = 0; i < coordinates.length; i += 2) {
+            scaled[i] = (int) Math.round(coordinates[i] * scaleX);
+            scaled[i + 1] = (int) Math.round(coordinates[i + 1] * scaleY);
+        }
+        coordinates = scaled;
         if (coordinates.length < 6 || coordinates.length % 2 != 0) {
             throw new IllegalArgumentException("다각형 좌표는 (x,y) 쌍으로 3개 이상 필요합니다.");
         }
@@ -99,36 +150,40 @@ public class HomeFrame extends CommonFrame {
         return new Polygon(x, y, points);
     }
 
-    private Polygon getPolygonForZone(int zoneId) {
-        return zonePolygons.getOrDefault(zoneId, defaultPolygonFor(zoneId));
-    }
-
     private Polygon defaultPolygonFor(int zoneId) {
         int column = (zoneId - 1) % 4;
         int row = (zoneId - 1) / 4;
         int x = 40 + column * 180;
         int y = 420 + row * 110;
         Rectangle fallback = new Rectangle(x, y, 150, 80);
+        double scaleX = originalMapWidth / (double) MAP_SIZE.width;
+        double scaleY = originalMapHeight / (double) MAP_SIZE.height;
         return polygon(
-                fallback.x, fallback.y,
-                fallback.x + fallback.width, fallback.y,
-                fallback.x + fallback.width, fallback.y + fallback.height,
-                fallback.x, fallback.y + fallback.height
+                (int) Math.round(fallback.x * scaleX), (int) Math.round(fallback.y * scaleY),
+                (int) Math.round((fallback.x + fallback.width) * scaleX), (int) Math.round(fallback.y * scaleY),
+                (int) Math.round((fallback.x + fallback.width) * scaleX), (int) Math.round((fallback.y + fallback.height) * scaleY),
+                (int) Math.round(fallback.x * scaleX), (int) Math.round((fallback.y + fallback.height) * scaleY)
         );
     }
 
     private class MapPanel extends JPanel {
         private final Font titleFont = new Font("SansSerif", Font.BOLD, 15);
         private final Font subtitleFont = new Font("SansSerif", Font.PLAIN, 12);
+        private final Image originalImage;
 
         MapPanel() {
             setPreferredSize(MAP_SIZE);
             setOpaque(true);
             setBackground(Color.WHITE);
+            this.originalImage = originalMapImage;
             addMouseListener(new MouseAdapter() {
                 @Override
                 public void mouseClicked(MouseEvent e) {
-                    handleZoneClick(e.getPoint());
+                    Point scaledPoint = e.getPoint();
+                    Point originalPoint = scaleToOriginalCoordinates(scaledPoint);
+                    handleZoneClick(scaledPoint);
+                    System.out.printf("Clicked scaled: (%d,%d), original: (%d,%d)%n",
+                            scaledPoint.x, scaledPoint.y, originalPoint.x, originalPoint.y);
                 }
             });
         }
@@ -143,8 +198,8 @@ public class HomeFrame extends CommonFrame {
             Graphics2D g2 = (Graphics2D) g.create();
             g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 
-            for (Zone zone : zones) {
-                Polygon polygon = getPolygonForZone(zone.getId());
+            zonePolygons.forEach((zoneId, polygon) -> {
+                Zone zone = zonesById.get(zoneId);
                 g2.setColor(new Color(0, 102, 179, 70));
                 g2.fillPolygon(polygon);
                 g2.setStroke(new BasicStroke(2f));
@@ -155,20 +210,44 @@ public class HomeFrame extends CommonFrame {
                 int centerX = bounds.x + bounds.width / 2;
                 int centerY = bounds.y + bounds.height / 2;
 
-                drawLabel(g2, zone.getName(), centerX, centerY - 8, titleFont);
-                drawLabel(g2,
-                        String.format("%.1f점 / %d개", zone.getAverageRating(), zone.getReviewCount()),
-                        centerX, centerY + 16, subtitleFont);
-            }
+                String zoneName = zone != null ? zone.getName() : "구역 " + zoneId;
+                String stats = zone != null
+                        ? String.format("%.1f점 / %d개", zone.getAverageRating(), zone.getReviewCount())
+                        : "리뷰 없음";
+
+                drawLabel(g2, zoneName, centerX, centerY - 8, titleFont);
+                drawLabel(g2, stats, centerX, centerY + 16, subtitleFont);
+            });
 
             g2.dispose();
         }
 
+        private Point scaleToOriginalCoordinates(Point point) {
+            int drawW = getWidth();
+            int drawH = getHeight();
+            int originalW = originalImage.getWidth(null);
+            int originalH = originalImage.getHeight(null);
+            if (originalW <= 0 || originalH <= 0 || drawW <= 0 || drawH <= 0) {
+                return new Point(point);
+            }
+            int xOriginal = point.x * originalW / drawW;
+            int yOriginal = point.y * originalH / drawH;
+            return new Point(xOriginal, yOriginal);
+        }
+
         private void handleZoneClick(Point point) {
-            for (Zone zone : zones) {
-                Polygon polygon = getPolygonForZone(zone.getId());
+            for (Map.Entry<Integer, Polygon> entry : zonePolygons.entrySet()) {
+                int zoneId = entry.getKey();
+                Polygon polygon = entry.getValue();
                 if (polygon.contains(point)) {
-                    openReviewListPage(zone);
+                    Zone zone = zonesById.get(zoneId);
+                    if (zone != null) {
+                        openReviewListPage(zone);
+                    } else {
+                        JOptionPane.showMessageDialog(MapPanel.this,
+                                "아직 등록되지 않은 구역입니다. 관리자에게 문의하세요.",
+                                "미등록 구역", JOptionPane.INFORMATION_MESSAGE);
+                    }
                     return;
                 }
             }
@@ -186,6 +265,20 @@ public class HomeFrame extends CommonFrame {
             g2.fillRoundRect(x - 6, y - textHeight, textWidth + 12, textHeight + 6, 10, 10);
             g2.setColor(Color.DARK_GRAY);
             g2.drawString(text, x, y);
+        }
+    }
+
+    private static class MapImageResource {
+        private final Image original;
+        private final Image scaled;
+        private final int originalWidth;
+        private final int originalHeight;
+
+        private MapImageResource(Image original, Image scaled, int originalWidth, int originalHeight) {
+            this.original = original;
+            this.scaled = scaled;
+            this.originalWidth = originalWidth;
+            this.originalHeight = originalHeight;
         }
     }
 }
