@@ -171,8 +171,8 @@ This README plus `ERD.md` should give new contributors everything they need to u
 
 ## 9. Login Feature
 
-- `LoginFrame` appears first; only accounts stored in `src/main/resources/data/users.json` are valid.
-- Every user entry contains `id`, `password`, `nickname`, and `createdAt`.
+- The app opens with `LandingFrame`, showing the RoomFinder logo and a “Log In” button that launches a modal login panel.
+- Only accounts stored in `src/main/resources/data/users.json` are valid; each entry contains `id`, `password`, `nickname`, and `createdAt`.
 - Example accounts:
   - `ID 8347 / password pass8347`
   - `ID 1290 / password catlover`

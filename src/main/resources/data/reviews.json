@@ -77,19 +77,6 @@
   "date" : "2025-12-14",
   "imagePaths" : [ "/Users/soyoung/Documents/projects/javaproject/RoomFinder/src/main/resources/assets/map.png" ]
 }, {
-  "id" : 206,
-  "zoneId" : 2,
-  "userId" : "1234",
-  "nickname" : "CS21",
-  "title" : "Temporary Draft",
-  "rating" : 4,
-  "deposit" : 0,
-  "monthly" : 0,
-  "maintenanceIncluded" : false,
-  "content" : "Placeholder text for testing.",
-  "date" : "2025-12-14",
-  "imagePaths" : [ "/Users/soyoung/aaaaaa.jpg" ]
-}, {
   "id" : 207,
   "zoneId" : 2,
   "userId" : "1234",

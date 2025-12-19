@@ -1,6 +1,6 @@
 package pages;
 
-import context.SessionContext;
+import app.AppState;
 import model.User;
 
 import javax.swing.*;
@@ -70,17 +70,17 @@ public class CommonFrame extends JFrame {
     }
 
     protected String getCurrentUserLabel() {
-        return SessionContext.getCurrentUser()
+        return AppState.currentUser()
                 .map(user -> user.getNickname() + " (" + user.getId() + ")")
                 .orElse("Guest");
     }
 
     protected User getCurrentUser() {
-        return SessionContext.getCurrentUser().orElse(null);
+        return AppState.currentUser().orElse(null);
     }
 
     protected void logout() {
-        SessionContext.clear();
+        AppState.signOut();
         SwingUtilities.invokeLater(() -> {
             for (Window window : Window.getWindows()) {
                 if (window instanceof JFrame) {

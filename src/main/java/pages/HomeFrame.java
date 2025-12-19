@@ -1,6 +1,6 @@
 package pages;
 
-import context.AppContext;
+import app.AppState;
 import model.Zone;
 import service.ZoneService;
 
@@ -9,10 +9,10 @@ import javax.swing.border.TitledBorder;
 import java.awt.*;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
-import java.net.URL;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 public class HomeFrame extends CommonFrame {
@@ -29,7 +29,7 @@ public class HomeFrame extends CommonFrame {
     private final int originalMapHeight;
 
     public HomeFrame() {
-        this.zoneService = AppContext.zoneService();
+        this.zoneService = AppState.zones();
         MapImageResource mapImageResource = loadMapImage();
         this.originalMapImage = mapImageResource.original;
         this.mapImage = mapImageResource.scaled;
@@ -115,11 +115,9 @@ public class HomeFrame extends CommonFrame {
     }
 
     private MapImageResource loadMapImage() {
-        URL resource = HomeFrame.class.getResource("/assets/map.png");
-        if (resource == null) {
-            throw new IllegalStateException("Unable to find map.png. Make sure it exists in src/main/resources/assets.");
-        }
-        ImageIcon icon = new ImageIcon(resource);
+        ImageIcon icon = new ImageIcon(Objects.requireNonNull(
+                HomeFrame.class.getResource("/assets/map.png"),
+                "assets/map.png"));
         Image original = icon.getImage();
         Image scaled = original.getScaledInstance(MAP_SIZE.width, MAP_SIZE.height, Image.SCALE_SMOOTH);
         return new MapImageResource(original, scaled, icon.getIconWidth(), icon.getIconHeight());

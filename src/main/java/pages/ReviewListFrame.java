@@ -1,6 +1,6 @@
 package pages;
 
-import context.AppContext;
+import app.AppState;
 import model.Review;
 import model.Zone;
 import model.User;
@@ -32,8 +32,8 @@ public class ReviewListFrame extends CommonFrame {
     private Review selectedReview;
 
     public ReviewListFrame(int zoneId) {
-        this.zoneService = AppContext.zoneService();
-        this.reviewService = AppContext.reviewService();
+        this.zoneService = AppState.zones();
+        this.reviewService = AppState.reviews();
         this.zoneId = zoneId;
 
         Zone zone = zoneService.getZoneById(zoneId)
@@ -254,8 +254,8 @@ public class ReviewListFrame extends CommonFrame {
         }
         User currentUser = getCurrentUser();
         boolean canDelete = currentUser != null && currentUser.getId().equals(review.getUserId());
-        deleteButton.setEnabled(canDelete);
-        deleteButton.setToolTipText(canDelete ? null : "Only reviews you wrote can be deleted.");
+        deleteButton.setEnabled(true);
+        deleteButton.setToolTipText(canDelete ? null : "You can only remove reviews you created.");
     }
 
     private void deleteSelectedReview() {

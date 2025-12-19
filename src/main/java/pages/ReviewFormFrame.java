@@ -1,10 +1,9 @@
 package pages;
 
-import context.AppContext;
-import context.SessionContext;
 import model.Review;
 import model.User;
 import model.Zone;
+import app.AppState;
 import service.ReviewService;
 import service.ZoneService;
 import service.dto.ReviewCreateRequest;
@@ -12,21 +11,12 @@ import service.dto.ReviewCreateRequest;
 import javax.swing.*;
 import java.awt.*;
 import java.io.File;
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.nio.file.StandardCopyOption;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 import java.util.function.Consumer;
 
 public class ReviewFormFrame extends CommonFrame {
-    private static final Path IMAGE_STORAGE_DIR = Paths.get("assets", "images");
-    private static final Path IMAGE_STORAGE_DIR_ABSOLUTE =
-            Paths.get(System.getProperty("user.dir")).resolve(IMAGE_STORAGE_DIR);
     private final int zoneId;
     private final Consumer<Review> onCreated;
     private final ZoneService zoneService;
@@ -47,9 +37,9 @@ public class ReviewFormFrame extends CommonFrame {
     public ReviewFormFrame(int zoneId, Consumer<Review> onCreated) {
         this.zoneId = zoneId;
         this.onCreated = onCreated;
-        this.zoneService = AppContext.zoneService();
-        this.reviewService = AppContext.reviewService();
-        this.currentUser = SessionContext.getCurrentUser()
+        this.zoneService = AppState.zones();
+        this.reviewService = AppState.reviews();
+        this.currentUser = AppState.currentUser()
                 .orElseThrow(() -> new IllegalStateException("Login is required."));
 
         Zone zone = zoneService.getZoneById(zoneId)
@@ -137,43 +127,35 @@ public class ReviewFormFrame extends CommonFrame {
     }
 
     private void submitReview() {
-        try {
-            int deposit = parseIntOrZero(depositField.getText());
-            int monthly = parseIntOrZero(monthlyField.getText());
-            String date = dateField.getText().isBlank() ? LocalDate.now().toString() : dateField.getText().trim();
-            List<String> images = List.copyOf(selectedImagePaths);
+        int deposit = parseIntOrZero(depositField.getText());
+        int monthly = parseIntOrZero(monthlyField.getText());
+        String date = dateField.getText().isBlank() ? LocalDate.now().toString() : dateField.getText().trim();
+        List<String> images = List.copyOf(selectedImagePaths);
 
-            ReviewCreateRequest request = new ReviewCreateRequest(
-                    zoneId,
-                    currentUser.getId(),
-                    currentUser.getNickname(),
-                    titleField.getText(),
-                    (Integer) ratingSpinner.getValue(),
-                    deposit,
-                    monthly,
-                    maintenanceCheck.isSelected(),
-                    contentArea.getText(),
-                    date,
-                    images
-            );
+        ReviewCreateRequest request = new ReviewCreateRequest(
+                zoneId,
+                currentUser.getId(),
+                currentUser.getNickname(),
+                titleField.getText(),
+                (Integer) ratingSpinner.getValue(),
+                deposit,
+                monthly,
+                maintenanceCheck.isSelected(),
+                contentArea.getText(),
+                date,
+                images
+        );
 
-            Review created = reviewService.createReview(request);
-            JOptionPane.showMessageDialog(this, "Your review has been submitted.", "Success", JOptionPane.INFORMATION_MESSAGE);
-            if (onCreated != null) {
-                onCreated.accept(created);
-            }
-            dispose();
-        } catch (Exception ex) {
-            JOptionPane.showMessageDialog(this, ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+        Review created = reviewService.createReview(request);
+        JOptionPane.showMessageDialog(this, "Your review has been submitted.", "Success", JOptionPane.INFORMATION_MESSAGE);
+        if (onCreated != null) {
+            onCreated.accept(created);
         }
+        dispose();
     }
 
     private int parseIntOrZero(String value) {
-        try {
-            return Integer.parseInt(value.trim());
-        } catch (NumberFormatException e) {
-            return 0;
-        }
+        return Integer.parseInt(value.trim());
     }
 
     private JComponent createImagePickerRow() {
@@ -199,20 +181,13 @@ public class ReviewFormFrame extends CommonFrame {
                 File single = chooser.getSelectedFile();
                 files = single == null ? new File[0] : new File[]{single};
             }
-            try {
-                selectedImagePaths.clear();
-                for (File file : files) {
-                    if (file != null) {
-                        selectedImagePaths.add(storeImageFile(file));
-                    }
+            selectedImagePaths.clear();
+            for (File file : files) {
+                if (file != null) {
+                    selectedImagePaths.add(storeImageFile(file));
                 }
-                updateImagePathPreview();
-            } catch (IOException ex) {
-                JOptionPane.showMessageDialog(this,
-                        "An error occurred while saving files: " + ex.getMessage(),
-                        "Image Save Error",
-                        JOptionPane.ERROR_MESSAGE);
             }
+            updateImagePathPreview();
         }
     }
 
@@ -224,29 +199,8 @@ public class ReviewFormFrame extends CommonFrame {
         }
     }
 
-    private String storeImageFile(File source) throws IOException {
-        if (source == null || !source.exists()) {
-            throw new IOException("File does not exist.");
-        }
-        Files.createDirectories(IMAGE_STORAGE_DIR_ABSOLUTE);
-        String extension = getFileExtension(source.getName());
-        String uniqueName = "img_" + System.currentTimeMillis() + "_" + UUID.randomUUID().toString().substring(0, 8);
-        if (!extension.isBlank()) {
-            uniqueName += "." + extension;
-        }
-        Path target = IMAGE_STORAGE_DIR_ABSOLUTE.resolve(uniqueName);
-        Files.copy(source.toPath(), target, StandardCopyOption.REPLACE_EXISTING);
-        return IMAGE_STORAGE_DIR.resolve(uniqueName).toString().replace("\\", "/");
+    private String storeImageFile(File source) {
+        return source.getAbsolutePath();
     }
 
-    private String getFileExtension(String filename) {
-        if (filename == null) {
-            return "";
-        }
-        int idx = filename.lastIndexOf('.');
-        if (idx == -1 || idx == filename.length() - 1) {
-            return "";
-        }
-        return filename.substring(idx + 1);
-    }
 }
