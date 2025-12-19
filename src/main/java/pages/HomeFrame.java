@@ -47,7 +47,6 @@ public class HomeFrame extends CommonFrame {
     }
 
     private void initZoneAreas() {
-        // Define placeholder zone coordinates/sizes using the original map.png
         zonePolygons.put(1, polygon(
                 1168, 332,
                 1436, 440,

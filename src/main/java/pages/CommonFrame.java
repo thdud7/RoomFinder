@@ -14,7 +14,6 @@ public class CommonFrame extends JFrame {
     public CommonFrame() {
         setTitle("Room Finder");
         setSize(1200,800);
-        //setLocationRelativeTo(null);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLayout(new BorderLayout());
         add(commonNavBar(), BorderLayout.NORTH);
@@ -25,13 +24,12 @@ public class CommonFrame extends JFrame {
         nav.setBackground(new Color(0,102,179));
         nav.setPreferredSize(new Dimension(0, 80));
 
-        JButton homeButton = new JButton("Back to Map", PING_ICON);
+        RoundButton homeButton = new RoundButton("Back to Map", PING_ICON,
+                Color.WHITE, new Color(0, 102, 179), 26);
         homeButton.setHorizontalTextPosition(SwingConstants.RIGHT);
-        homeButton.setFocusPainted(false);
-        homeButton.setBackground(Color.WHITE);
         homeButton.setForeground(new Color(0, 102, 179));
-        homeButton.setBorder(BorderFactory.createEmptyBorder(5, 12, 5, 12));
-        homeButton.setOpaque(true);
+        homeButton.setFont(new Font("SansSerif", Font.BOLD, 18));
+        homeButton.setPreferredSize(new Dimension(200, 45));
         homeButton.addActionListener(e -> navigateHome());
         JPanel leftPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 20, 20));
         leftPanel.setOpaque(false);
@@ -43,16 +41,14 @@ public class CommonFrame extends JFrame {
         user.setFont(new Font("SansSerif", Font.PLAIN, 16));
         user.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
 
-        JButton logoutButton = new JButton("Log Out");
-        logoutButton.setFocusPainted(false);
-        logoutButton.setBackground(new Color(220, 53, 69));
-        logoutButton.setForeground(Color.WHITE);
-        logoutButton.setOpaque(true);
-        logoutButton.setBorderPainted(false);
-        logoutButton.setFocusPainted(false);
+        RoundButton logoutButton = new RoundButton("Log Out", null,
+                Color.red, new Color(220, 53, 69), 24);
+        logoutButton.setForeground(new Color(255, 255, 255));
+        logoutButton.setFont(new Font("SansSerif", Font.BOLD, 16));
+        logoutButton.setPreferredSize(new Dimension(150, 45));
         logoutButton.addActionListener(e -> logout());
 
-        JPanel rightPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 20));
+        JPanel rightPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 20, 20));
         rightPanel.setOpaque(false);
         rightPanel.add(user);
         rightPanel.add(logoutButton);
@@ -94,6 +90,37 @@ public class CommonFrame extends JFrame {
         URL resource = Objects.requireNonNull(
                 CommonFrame.class.getResource("/assets/Ping.png"),
                 "assets/Ping.png");
-        return new ImageIcon(resource);
+        ImageIcon icon = new ImageIcon(resource);
+        Image image = icon.getImage().getScaledInstance(32, 32, Image.SCALE_SMOOTH);
+        return new ImageIcon(image);
+    }
+
+    private static class RoundButton extends JButton {
+        private final Color fill;
+        private final Color stroke;
+        private final int radius;
+
+        RoundButton(String text, Icon icon, Color fill, Color stroke, int radius) {
+            super(text, icon);
+            this.fill = fill;
+            this.stroke = stroke;
+            this.radius = radius;
+            setContentAreaFilled(false);
+            setFocusPainted(false);
+            setBorderPainted(false);
+            setOpaque(false);
+        }
+
+        @Override
+        protected void paintComponent(Graphics g) {
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g2.setColor(fill);
+            g2.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, radius, radius);
+            g2.setColor(stroke);
+            g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, radius, radius);
+            g2.dispose();
+            super.paintComponent(g);
+        }
     }
 }
