@@ -35,6 +35,7 @@ public class ReviewListFrame extends CommonFrame {
         this.zoneService = AppState.zones();
         this.reviewService = AppState.reviews();
         this.zoneId = zoneId;
+        deleteButton.setCursor(HAND_CURSOR);
 
         Zone zone = zoneService.getZoneById(zoneId)
                 .orElseThrow(() -> new IllegalArgumentException("Zone does not exist: " + zoneId));
@@ -91,6 +92,7 @@ public class ReviewListFrame extends CommonFrame {
         listScroll.setBorder(new TitledBorder("Reviews"));
 
         JButton writeButton = new JButton("✏️ Write Review");
+        writeButton.setCursor(HAND_CURSOR);
         writeButton.addActionListener(e -> openReviewForm());
 
         JPanel panel = new JPanel(new BorderLayout(5, 5));

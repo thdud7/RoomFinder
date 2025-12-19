@@ -9,6 +9,7 @@ import java.net.URL;
 import java.util.Objects;
 
 public class CommonFrame extends JFrame {
+    public static final Cursor HAND_CURSOR = Cursor.getPredefinedCursor(Cursor.HAND_CURSOR);
     private static final ImageIcon PING_ICON = loadPingIcon();
 
     public CommonFrame() {
@@ -16,6 +17,7 @@ public class CommonFrame extends JFrame {
         setSize(1200,800);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLayout(new BorderLayout());
+        getContentPane().setBackground(Color.WHITE);
         add(commonNavBar(), BorderLayout.NORTH);
     }
 
@@ -29,7 +31,7 @@ public class CommonFrame extends JFrame {
         homeButton.setHorizontalTextPosition(SwingConstants.RIGHT);
         homeButton.setForeground(new Color(0, 102, 179));
         homeButton.setFont(new Font("SansSerif", Font.BOLD, 18));
-        homeButton.setPreferredSize(new Dimension(200, 45));
+        homeButton.setPreferredSize(new Dimension(220, 52));
         homeButton.addActionListener(e -> navigateHome());
         JPanel leftPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 20, 20));
         leftPanel.setOpaque(false);
@@ -45,7 +47,7 @@ public class CommonFrame extends JFrame {
                 Color.red, new Color(220, 53, 69), 24);
         logoutButton.setForeground(new Color(255, 255, 255));
         logoutButton.setFont(new Font("SansSerif", Font.BOLD, 16));
-        logoutButton.setPreferredSize(new Dimension(150, 45));
+        logoutButton.setPreferredSize(new Dimension(170, 48));
         logoutButton.addActionListener(e -> logout());
 
         JPanel rightPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 20, 20));
@@ -109,6 +111,7 @@ public class CommonFrame extends JFrame {
             setFocusPainted(false);
             setBorderPainted(false);
             setOpaque(false);
+            setCursor(HAND_CURSOR);
         }
 
         @Override

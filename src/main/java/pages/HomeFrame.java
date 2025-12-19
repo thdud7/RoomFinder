@@ -41,7 +41,7 @@ public class HomeFrame extends CommonFrame {
         this.zonesById = zones.stream()
                 .collect(Collectors.toMap(Zone::getId, zone -> zone));
         initZoneAreas();
-        ensureDefaultPolygons();
+        //ensureDefaultPolygons();
         buildUI();
         setVisible(true);
     }
@@ -85,29 +85,25 @@ public class HomeFrame extends CommonFrame {
     }
 
     private void buildUI() {
+        setBackground(Color.WHITE);
         JPanel contentPanel = new JPanel(new BorderLayout());
-        contentPanel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+        contentPanel.setOpaque(false);
         contentPanel.add(createMapPanel(), BorderLayout.CENTER);
         add(contentPanel, BorderLayout.CENTER);
     }
 
-    private void ensureDefaultPolygons() {
-        for (Zone zone : zones) {
-            zonePolygons.putIfAbsent(zone.getId(), defaultPolygonFor(zone.getId()));
-        }
-    }
+//    private void ensureDefaultPolygons() {
+//        for (Zone zone : zones) {
+//            zonePolygons.putIfAbsent(zone.getId(), defaultPolygonFor(zone.getId()));
+//        }
+//    }
 
     private JComponent createMapPanel() {
         MapPanel mapPanel = new MapPanel();
-        JPanel wrapper = new JPanel(new BorderLayout());
-        wrapper.setBorder(new TitledBorder("Map View"));
-
-        JPanel mapContainer = new JPanel(new GridBagLayout());
-        mapContainer.setBackground(Color.WHITE);
-        mapContainer.add(mapPanel);
-
-        wrapper.add(mapContainer, BorderLayout.CENTER);
-        return wrapper;
+        JPanel container = new JPanel(new GridBagLayout());
+        container.setOpaque(false);
+        container.add(mapPanel);
+        return container;
     }
 
     private void openReviewListPage(Zone zone) {
@@ -145,9 +141,9 @@ public class HomeFrame extends CommonFrame {
             scaled[i + 1] = (int) Math.round(coordinates[i + 1] * scaleY);
         }
         coordinates = scaled;
-        if (coordinates.length < 6 || coordinates.length % 2 != 0) {
-            throw new IllegalArgumentException("Polygon coordinates require at least three (x,y) pairs.");
-        }
+//        if (coordinates.length < 6 || coordinates.length % 2 != 0) {
+//            throw new IllegalArgumentException("Polygon coordinates require at least three (x,y) pairs.");
+//        }
         int points = coordinates.length / 2;
         int[] x = new int[points];
         int[] y = new int[points];
@@ -158,26 +154,27 @@ public class HomeFrame extends CommonFrame {
         return new Polygon(x, y, points);
     }
 
-    private Polygon defaultPolygonFor(int zoneId) {
-        int column = (zoneId - 1) % 4;
-        int row = (zoneId - 1) / 4;
-        int x = 40 + column * 180;
-        int y = 420 + row * 110;
-        Rectangle fallback = new Rectangle(x, y, 150, 80);
-        double scaleX = originalMapWidth / (double) MAP_SIZE.width;
-        double scaleY = originalMapHeight / (double) MAP_SIZE.height;
-        return polygon(
-                (int) Math.round(fallback.x * scaleX), (int) Math.round(fallback.y * scaleY),
-                (int) Math.round((fallback.x + fallback.width) * scaleX), (int) Math.round(fallback.y * scaleY),
-                (int) Math.round((fallback.x + fallback.width) * scaleX), (int) Math.round((fallback.y + fallback.height) * scaleY),
-                (int) Math.round(fallback.x * scaleX), (int) Math.round((fallback.y + fallback.height) * scaleY)
-        );
-    }
+//    private Polygon defaultPolygonFor(int zoneId) {
+//        int column = (zoneId - 1) % 4;
+//        int row = (zoneId - 1) / 4;
+//        int x = 40 + column * 180;
+//        int y = 420 + row * 110;
+//        Rectangle fallback = new Rectangle(x, y, 150, 80);
+//        double scaleX = originalMapWidth / (double) MAP_SIZE.width;
+//        double scaleY = originalMapHeight / (double) MAP_SIZE.height;
+//        return polygon(
+//                (int) Math.round(fallback.x * scaleX), (int) Math.round(fallback.y * scaleY),
+//                (int) Math.round((fallback.x + fallback.width) * scaleX), (int) Math.round(fallback.y * scaleY),
+//                (int) Math.round((fallback.x + fallback.width) * scaleX), (int) Math.round((fallback.y + fallback.height) * scaleY),
+//                (int) Math.round(fallback.x * scaleX), (int) Math.round((fallback.y + fallback.height) * scaleY)
+//        );
+//    }
 
     private class MapPanel extends JPanel {
         private final Font titleFont = new Font("SansSerif", Font.BOLD, 15);
         private final Font subtitleFont = new Font("SansSerif", Font.PLAIN, 12);
         private final Image originalImage;
+        private Integer hoveredZoneId = null;
 
         MapPanel() {
             setPreferredSize(MAP_SIZE);
@@ -188,10 +185,22 @@ public class HomeFrame extends CommonFrame {
                 @Override
                 public void mouseClicked(MouseEvent e) {
                     Point scaledPoint = e.getPoint();
-                    Point originalPoint = scaleToOriginalCoordinates(scaledPoint);
                     handleZoneClick(scaledPoint);
-                    System.out.printf("Clicked scaled: (%d,%d), original: (%d,%d)%n",
-                            scaledPoint.x, scaledPoint.y, originalPoint.x, originalPoint.y);
+                }
+
+                @Override
+                public void mouseExited(MouseEvent e) {
+                    if (hoveredZoneId != null) {
+                        hoveredZoneId = null;
+                        setCursor(Cursor.getDefaultCursor());
+                        repaint();
+                    }
+                }
+            });
+            addMouseMotionListener(new MouseAdapter() {
+                @Override
+                public void mouseMoved(MouseEvent e) {
+                    updateHoverState(e.getPoint());
                 }
             });
         }
@@ -208,20 +217,21 @@ public class HomeFrame extends CommonFrame {
 
             zonePolygons.forEach((zoneId, polygon) -> {
                 Zone zone = zonesById.get(zoneId);
-                g2.setColor(new Color(0, 102, 179, 70));
+                boolean isHovered = hoveredZoneId != null && hoveredZoneId.equals(zoneId);
+                Color fillColor = isHovered ? new Color(0, 102, 179, 120) : new Color(0, 102, 179, 70);
+                Color strokeColor = isHovered ? new Color(0, 72, 149) : new Color(0, 102, 179);
+                g2.setColor(fillColor);
                 g2.fillPolygon(polygon);
                 g2.setStroke(new BasicStroke(2f));
-                g2.setColor(new Color(0, 102, 179));
+                g2.setColor(strokeColor);
                 g2.drawPolygon(polygon);
 
                 Rectangle bounds = polygon.getBounds();
                 int centerX = bounds.x + bounds.width / 2;
                 int centerY = bounds.y + bounds.height / 2;
 
-                String zoneName = zone != null ? zone.getName() : "Zone " + zoneId;
-                String stats = zone != null
-                        ? String.format("%.1f pts / %d reviews", zone.getAverageRating(), zone.getReviewCount())
-                        : "No reviews yet";
+                String zoneName = zone.getName();
+                String stats = String.format("%.1f pts / %d reviews", zone.getAverageRating(), zone.getReviewCount());
 
                 drawLabel(g2, zoneName, centerX, centerY - 8, titleFont);
                 drawLabel(g2, stats, centerX, centerY + 16, subtitleFont);
@@ -230,18 +240,18 @@ public class HomeFrame extends CommonFrame {
             g2.dispose();
         }
 
-        private Point scaleToOriginalCoordinates(Point point) {
-            int drawW = getWidth();
-            int drawH = getHeight();
-            int originalW = originalImage.getWidth(null);
-            int originalH = originalImage.getHeight(null);
-            if (originalW <= 0 || originalH <= 0 || drawW <= 0 || drawH <= 0) {
-                return new Point(point);
-            }
-            int xOriginal = point.x * originalW / drawW;
-            int yOriginal = point.y * originalH / drawH;
-            return new Point(xOriginal, yOriginal);
-        }
+//        private Point scaleToOriginalCoordinates(Point point) {
+//            int drawW = getWidth();
+//            int drawH = getHeight();
+//            int originalW = originalImage.getWidth(null);
+//            int originalH = originalImage.getHeight(null);
+//            if (originalW <= 0 || originalH <= 0 || drawW <= 0 || drawH <= 0) {
+//                return new Point(point);
+//            }
+//            int xOriginal = point.x * originalW / drawW;
+//            int yOriginal = point.y * originalH / drawH;
+//            return new Point(xOriginal, yOriginal);
+//        }
 
         private void handleZoneClick(Point point) {
             for (Map.Entry<Integer, Polygon> entry : zonePolygons.entrySet()) {
@@ -249,15 +259,31 @@ public class HomeFrame extends CommonFrame {
                 Polygon polygon = entry.getValue();
                 if (polygon.contains(point)) {
                     Zone zone = zonesById.get(zoneId);
-                    if (zone != null) {
-                        openReviewListPage(zone);
-                    } else {
-                        JOptionPane.showMessageDialog(MapPanel.this,
-                                "This zone has not been registered yet. Please contact an administrator.",
-                                "Unregistered Zone", JOptionPane.INFORMATION_MESSAGE);
-                    }
+                    openReviewListPage(zone);
+//                    if (zone != null) {
+//                        openReviewListPage(zone);
+//                    } else {
+//                        JOptionPane.showMessageDialog(MapPanel.this,
+//                                "This zone has not been registered yet. Please contact an administrator.",
+//                                "Unregistered Zone", JOptionPane.INFORMATION_MESSAGE);
+//                    }
                     return;
                 }
+            }
+        }
+
+        private void updateHoverState(Point point) {
+            Integer newHover = null;
+            for (Map.Entry<Integer, Polygon> entry : zonePolygons.entrySet()) {
+                if (entry.getValue().contains(point)) {
+                    newHover = entry.getKey();
+                    break;
+                }
+            }
+            if (!Objects.equals(newHover, hoveredZoneId)) {
+                hoveredZoneId = newHover;
+                setCursor(hoveredZoneId != null ? HAND_CURSOR : Cursor.getDefaultCursor());
+                repaint();
             }
         }
 

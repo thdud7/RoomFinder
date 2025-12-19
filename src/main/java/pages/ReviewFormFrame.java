@@ -98,7 +98,9 @@ public class ReviewFormFrame extends CommonFrame {
 
         JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
         JButton submitButton = new JButton("Submit");
+        submitButton.setCursor(HAND_CURSOR);
         JButton cancelButton = new JButton("Cancel");
+        cancelButton.setCursor(HAND_CURSOR);
         submitButton.addActionListener(e -> submitReview());
         cancelButton.addActionListener(e -> dispose());
         buttonPanel.add(cancelButton);
@@ -163,6 +165,7 @@ public class ReviewFormFrame extends CommonFrame {
         imagePathsField.setEditable(false);
         updateImagePathPreview();
         JButton pickerButton = new JButton("Select Files");
+        pickerButton.setCursor(HAND_CURSOR);
         pickerButton.addActionListener(e -> chooseImageFiles());
         panel.add(imagePathsField, BorderLayout.CENTER);
         panel.add(pickerButton, BorderLayout.EAST);
