@@ -8,12 +8,20 @@ import service.ReviewService;
 import service.ZoneService;
 
 import javax.swing.*;
-import javax.swing.border.TitledBorder;
 import java.awt.*;
 import java.io.File;
+import java.util.Objects;
 import java.util.Optional;
 
 public class ReviewListFrame extends CommonFrame {
+    private static final Dimension LIST_THUMB_SIZE = new Dimension(80, 60);
+    private static final Image DEFAULT_IMAGE = loadImage("/assets/defaultImage.png");
+    private static final ImageIcon DEFAULT_THUMB_ICON = new ImageIcon(DEFAULT_IMAGE.getScaledInstance(
+            LIST_THUMB_SIZE.width, LIST_THUMB_SIZE.height, Image.SCALE_SMOOTH));
+    private static final ImageIcon DEFAULT_ATTACHMENT_ICON = new ImageIcon(DEFAULT_IMAGE.getScaledInstance(220, 160, Image.SCALE_SMOOTH));
+    private static final ImageIcon FILLED_STAR_ICON = createIcon("/assets/filledStar.png", 20, 20);
+    private static final ImageIcon EMPTY_STAR_ICON = createIcon("/assets/emptyStar.png", 20, 20);
+    private static final ImageIcon PENCIL_ICON = createIcon("/assets/pencil.png", 18, 18);
     private final ZoneService zoneService;
     private final ReviewService reviewService;
     private final int zoneId;
@@ -24,10 +32,15 @@ public class ReviewListFrame extends CommonFrame {
 
     private final DefaultListModel<Review> reviewListModel = new DefaultListModel<>();
     private final JList<Review> reviewList = new JList<>(reviewListModel);
-    private final JTextArea reviewDetailArea = new JTextArea();
-    private final JPanel imagePreviewPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 10));
-    private final JScrollPane imageScrollPane = new JScrollPane(imagePreviewPanel);
-    private final JTextArea reviewContentArea = new JTextArea();
+    private final JLabel detailTitleLabel = new JLabel("Select a review.");
+    private final JPanel detailStarPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 2, 0));
+    private final JLabel detailDepositLabel = new JLabel("N/A");
+    private final JLabel detailMonthlyLabel = new JLabel("N/A");
+    private final JCheckBox detailMaintenanceCheck = new JCheckBox("Maintenance included");
+    private final JLabel detailMetaLabel = new JLabel("Date · Author");
+    private final JTextArea detailContentArea = new JTextArea();
+    private final JPanel attachmentPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 10));
+    private final JScrollPane attachmentScroll = new JScrollPane(attachmentPanel);
     private final JButton deleteButton = new JButton("Delete");
     private Review selectedReview;
 
@@ -47,7 +60,9 @@ public class ReviewListFrame extends CommonFrame {
 
     private void buildUI(Zone zone) {
         setTitle(zone.getName() + " - Review List");
+        getContentPane().setBackground(Color.WHITE);
         JPanel contentPanel = new JPanel(new BorderLayout(10, 10));
+        contentPanel.setOpaque(false);
         contentPanel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
         contentPanel.add(createZoneInfoPanel(zone), BorderLayout.NORTH);
         contentPanel.add(createBodyPanel(), BorderLayout.CENTER);
@@ -71,12 +86,11 @@ public class ReviewListFrame extends CommonFrame {
     }
 
     private JComponent createBodyPanel() {
-        JSplitPane splitPane = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT,
-                createReviewListPanel(),
-                createReviewDetailPanel());
-        splitPane.setResizeWeight(0.45);
-        splitPane.setBorder(null);
-        return splitPane;
+        JPanel container = new JPanel(new GridLayout(1, 2, 10, 0));
+        container.setOpaque(false);
+        container.add(wrapSection("Reviews", createReviewListPanel()));
+        container.add(wrapSection(null, createReviewDetailPanel()));
+        return container;
     }
 
     private JComponent createReviewListPanel() {
@@ -87,59 +101,159 @@ public class ReviewListFrame extends CommonFrame {
                 showReviewDetails(reviewList.getSelectedValue());
             }
         });
+        reviewList.setBackground(new Color(0xEBEFF5));
+        reviewList.setBorder(BorderFactory.createEmptyBorder(12, 0, 12, 0));
 
         JScrollPane listScroll = new JScrollPane(reviewList);
-        listScroll.setBorder(new TitledBorder("Reviews"));
+        listScroll.setBorder(BorderFactory.createEmptyBorder());
+        listScroll.setOpaque(false);
+        listScroll.getViewport().setOpaque(false);
+        listScroll.getViewport().setBackground(new Color(0xEBEFF5));
 
-        JButton writeButton = new JButton("✏️ Write Review");
+        JButton writeButton = new JButton(" Write Review", PENCIL_ICON);
         writeButton.setCursor(HAND_CURSOR);
         writeButton.addActionListener(e -> openReviewForm());
 
         JPanel panel = new JPanel(new BorderLayout(5, 5));
+        panel.setOpaque(false);
         panel.add(listScroll, BorderLayout.CENTER);
         panel.add(writeButton, BorderLayout.SOUTH);
         return panel;
     }
 
     private JComponent createReviewDetailPanel() {
-        reviewDetailArea.setEditable(false);
-        reviewDetailArea.setLineWrap(true);
-        reviewDetailArea.setWrapStyleWord(true);
-        reviewDetailArea.setText("Select a review.");
+        detailTitleLabel.setFont(new Font("SansSerif", Font.BOLD, 22));
+        detailTitleLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
+        detailTitleLabel.setHorizontalAlignment(SwingConstants.CENTER);
 
-        reviewContentArea.setEditable(false);
-        reviewContentArea.setLineWrap(true);
-        reviewContentArea.setWrapStyleWord(true);
-        reviewContentArea.setText("Select a review to see its content here.");
+        detailStarPanel.setOpaque(false);
+        detailStarPanel.setLayout(new FlowLayout(FlowLayout.CENTER, 4, 0));
+        detailStarPanel.setAlignmentX(Component.CENTER_ALIGNMENT);
+        detailDepositLabel.setFont(new Font("SansSerif", Font.PLAIN, 16));
+        detailDepositLabel.setHorizontalAlignment(SwingConstants.CENTER);
+        detailMonthlyLabel.setFont(new Font("SansSerif", Font.PLAIN, 16));
+        detailMonthlyLabel.setHorizontalAlignment(SwingConstants.CENTER);
+        detailMaintenanceCheck.setEnabled(false);
+        detailMaintenanceCheck.setOpaque(false);
+        detailMaintenanceCheck.setText("Maintenance included");
+        detailMaintenanceCheck.setFont(new Font("SansSerif", Font.PLAIN, 14));
+        detailMetaLabel.setFont(new Font("SansSerif", Font.PLAIN, 13));
 
-        JScrollPane detailScroll = new JScrollPane(reviewDetailArea);
-        detailScroll.setBorder(new TitledBorder("Review Info"));
+        detailContentArea.setEditable(false);
+        detailContentArea.setLineWrap(true);
+        detailContentArea.setWrapStyleWord(true);
+        detailContentArea.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
 
-        JScrollPane contentScroll = new JScrollPane(reviewContentArea);
-        contentScroll.setBorder(new TitledBorder("Review Content"));
-        contentScroll.setPreferredSize(new Dimension(0, 160));
-
-        imagePreviewPanel.setBorder(null);
-        imageScrollPane.setBorder(BorderFactory.createEmptyBorder());
-        imageScrollPane.setPreferredSize(new Dimension(0, 220));
-        imageScrollPane.setVisible(false);
+        attachmentPanel.setOpaque(false);
+        attachmentScroll.setBorder(BorderFactory.createEmptyBorder());
+        attachmentScroll.setPreferredSize(new Dimension(0, 220));
+        attachmentScroll.setVisible(false);
+        attachmentScroll.setOpaque(false);
+        attachmentScroll.getViewport().setOpaque(false);
 
         deleteButton.setEnabled(false);
+        deleteButton.setCursor(HAND_CURSOR);
         deleteButton.addActionListener(e -> deleteSelectedReview());
-        JPanel actionPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
-        actionPanel.setOpaque(false);
-        actionPanel.add(deleteButton);
 
-        JPanel imageWrapper = new JPanel(new BorderLayout());
-        imageWrapper.setOpaque(false);
-        imageWrapper.add(imageScrollPane, BorderLayout.CENTER);
-        imageWrapper.add(actionPanel, BorderLayout.SOUTH);
+        JPanel infoPanel = new JPanel();
+        infoPanel.setLayout(new BoxLayout(infoPanel, BoxLayout.Y_AXIS));
+        infoPanel.setOpaque(false);
+        infoPanel.add(detailTitleLabel);
+        infoPanel.add(Box.createVerticalStrut(8));
+        infoPanel.add(detailStarPanel);
+        infoPanel.add(Box.createVerticalStrut(10));
+        JPanel costSection = new JPanel(new GridLayout(1, 2, 12, 0));
+        costSection.setOpaque(false);
+        costSection.add(createInfoBox("Deposit", detailDepositLabel));
+        costSection.add(createInfoBox("Monthly", detailMonthlyLabel));
+        infoPanel.add(costSection);
+        infoPanel.add(Box.createVerticalStrut(8));
+        JPanel maintenanceRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        maintenanceRow.setOpaque(false);
+        maintenanceRow.add(detailMaintenanceCheck);
+        infoPanel.add(maintenanceRow);
 
-        JPanel panel = new JPanel(new BorderLayout(0, 10));
-        panel.add(detailScroll, BorderLayout.NORTH);
-        panel.add(contentScroll, BorderLayout.CENTER);
-        panel.add(imageWrapper, BorderLayout.SOUTH);
+        detailMetaLabel.setHorizontalAlignment(SwingConstants.RIGHT);
+        JScrollPane detailScroll = new JScrollPane(detailContentArea);
+        detailScroll.setBorder(BorderFactory.createEmptyBorder());
+        detailScroll.setOpaque(false);
+        detailScroll.getViewport().setOpaque(false);
+        JPanel detailsBox = createSectionBox("Details", detailScroll, detailMetaLabel);
+
+        JPanel photosBox = createSectionBox("Photos", attachmentScroll, null);
+
+        JPanel panel = new JPanel(new BorderLayout(0, 12));
+        panel.add(infoPanel, BorderLayout.NORTH);
+        JPanel stack = new JPanel();
+        stack.setOpaque(false);
+        stack.setLayout(new BoxLayout(stack, BoxLayout.Y_AXIS));
+        stack.add(detailsBox);
+        stack.add(Box.createVerticalStrut(12));
+        stack.add(photosBox);
+        stack.add(Box.createVerticalStrut(12));
+        JPanel deleteWrapper = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        deleteWrapper.setOpaque(false);
+        deleteWrapper.add(deleteButton);
+        stack.add(deleteWrapper);
+        panel.add(stack, BorderLayout.CENTER);
         return panel;
+    }
+
+    private JPanel wrapSection(String title, JComponent content) {
+        JPanel wrapper = new JPanel(new BorderLayout());
+        wrapper.setBackground(new Color(0xEBEFF5));
+        wrapper.setBorder(BorderFactory.createEmptyBorder(16, 16, 16, 16));
+        if (title != null) {
+            JLabel header = new JLabel(title);
+            header.setFont(new Font("SansSerif", Font.BOLD, 18));
+            wrapper.add(header, BorderLayout.NORTH);
+        }
+        content.setOpaque(false);
+        wrapper.add(content, BorderLayout.CENTER);
+        return wrapper;
+    }
+
+    private JPanel createInfoBox(String labelText, JComponent content) {
+        JPanel container = new JPanel(new BorderLayout());
+        container.setOpaque(false);
+
+        JLabel header = new JLabel(labelText);
+        header.setFont(new Font("SansSerif", Font.BOLD, 14));
+        container.add(header, BorderLayout.NORTH);
+
+        RoundedPanel body = new RoundedPanel(20);
+        body.setBackground(Color.WHITE);
+        body.setBorder(BorderFactory.createEmptyBorder(10, 12, 10, 12));
+        body.setLayout(new BorderLayout());
+        if (content instanceof JLabel lbl) {
+            lbl.setFont(new Font("SansSerif", Font.BOLD, 18));
+        }
+        body.add(content, BorderLayout.CENTER);
+        container.add(body, BorderLayout.CENTER);
+        return container;
+    }
+
+    private JPanel createSectionBox(String labelText, JComponent content, JComponent trailingHeaderComponent) {
+        JPanel container = new JPanel(new BorderLayout());
+        container.setOpaque(false);
+
+        JPanel header = new JPanel(new BorderLayout());
+        header.setOpaque(false);
+        JLabel label = new JLabel(labelText);
+        label.setFont(new Font("SansSerif", Font.BOLD, 16));
+        header.add(label, BorderLayout.WEST);
+        if (trailingHeaderComponent != null) {
+            header.add(trailingHeaderComponent, BorderLayout.EAST);
+        }
+        container.add(header, BorderLayout.NORTH);
+
+        RoundedPanel body = new RoundedPanel(20);
+        body.setBackground(Color.WHITE);
+        body.setBorder(BorderFactory.createEmptyBorder(12, 14, 12, 14));
+        body.setLayout(new BorderLayout());
+        body.add(content, BorderLayout.CENTER);
+        container.add(body, BorderLayout.CENTER);
+        return container;
     }
 
     private void loadReviews() {
@@ -148,11 +262,7 @@ public class ReviewListFrame extends CommonFrame {
         if (!reviewListModel.isEmpty()) {
             reviewList.setSelectedIndex(0);
         } else {
-            reviewDetailArea.setText("No reviews available. Use the 'Write Review' button below to add one.");
-            reviewContentArea.setText("No reviews available.");
-            imageScrollPane.setVisible(false);
-            deleteButton.setEnabled(false);
-            selectedReview = null;
+            showReviewDetails(null);
         }
         refreshZoneStats();
     }
@@ -166,30 +276,27 @@ public class ReviewListFrame extends CommonFrame {
     private void showReviewDetails(Review review) {
         selectedReview = review;
         if (review == null) {
-            reviewDetailArea.setText("Select a review.");
-            imagePreviewPanel.removeAll();
-            imagePreviewPanel.revalidate();
-            imagePreviewPanel.repaint();
-            imageScrollPane.setVisible(false);
-            reviewContentArea.setText("Select a review.");
+            detailTitleLabel.setText("Select a review.");
+            updateStarDisplay(0);
+            detailDepositLabel.setText("N/A");
+            detailMonthlyLabel.setText("N/A");
+            detailMaintenanceCheck.setSelected(false);
+            detailMaintenanceCheck.setText("Maintenance included");
+            detailMetaLabel.setText("Date · Author");
+            detailContentArea.setText("Select a review to see its content here.");
+            updateAttachmentGallery(null);
             deleteButton.setEnabled(false);
             return;
         }
-        String detail = String.format(
-                "[%s]%nTitle: %s%nRating: %d pts%nDeposit: %s%nMonthly: %s%nMaintenance Included: %s%nDate: %s%nAuthor: %s",
-                zoneNameLabel.getText(),
-                formattedTitle(review),
-                review.getRating(),
-                formatMoney(review.getDeposit()),
-                formatMoney(review.getMonthly()),
-                review.isMaintenanceIncluded() ? "Yes" : "No",
-                review.getDate(),
-                review.getNickname()
-        );
-        reviewDetailArea.setText(detail);
-        reviewDetailArea.setCaretPosition(0);
-        updateImagePreview(review);
-        updateReviewContentBox(review);
+
+        detailTitleLabel.setText(formattedTitle(review));
+        updateStarDisplay(review.getRating());
+        detailDepositLabel.setText(formatMoney(review.getDeposit()));
+        detailMonthlyLabel.setText(formatMoney(review.getMonthly()));
+        detailMaintenanceCheck.setSelected(review.isMaintenanceIncluded());
+        detailMetaLabel.setText(String.format("Date: %s    Author: %s", review.getDate(), review.getNickname()));
+        updateContentArea(review);
+        updateAttachmentGallery(review);
         updateDeleteButtonState(review);
     }
 
@@ -221,31 +328,37 @@ public class ReviewListFrame extends CommonFrame {
         return review.getTitle();
     }
 
-    private void updateImagePreview(Review review) {
-        imagePreviewPanel.removeAll();
-        if (review.getImagePaths().isEmpty()) {
-            imageScrollPane.setVisible(false);
-        } else {
-            for (String path : review.getImagePaths()) {
-                JLabel label = createImageLabel(path);
-                imagePreviewPanel.add(label);
-            }
-            imageScrollPane.setVisible(true);
+    private void updateStarDisplay(int rating) {
+        detailStarPanel.removeAll();
+        for (int i = 1; i <= 5; i++) {
+            JLabel star = new JLabel(i <= rating ? FILLED_STAR_ICON : EMPTY_STAR_ICON);
+            detailStarPanel.add(star);
         }
-        imagePreviewPanel.revalidate();
-        imagePreviewPanel.repaint();
+        detailStarPanel.revalidate();
+        detailStarPanel.repaint();
     }
 
-    private void updateReviewContentBox(Review review) {
-        if (review == null) {
-            reviewContentArea.setText("Select a review.");
-            return;
-        }
+    private void updateContentArea(Review review) {
         String content = review.getContent() == null || review.getContent().isBlank()
                 ? "No content has been provided."
                 : review.getContent();
-        reviewContentArea.setText(content);
-        reviewContentArea.setCaretPosition(0);
+        detailContentArea.setText(content);
+        detailContentArea.setCaretPosition(0);
+    }
+
+    private void updateAttachmentGallery(Review review) {
+        attachmentPanel.removeAll();
+        java.util.List<String> paths = review == null ? java.util.List.of() : review.getImagePaths();
+        if (paths.isEmpty()) {
+            attachmentScroll.setVisible(false);
+        } else {
+            for (String path : paths) {
+                attachmentPanel.add(new JLabel(imageIconFromPath(path, 220, 160)));
+            }
+            attachmentScroll.setVisible(true);
+        }
+        attachmentPanel.revalidate();
+        attachmentPanel.repaint();
     }
 
     private void updateDeleteButtonState(Review review) {
@@ -281,19 +394,6 @@ public class ReviewListFrame extends CommonFrame {
         loadReviews();
     }
 
-    private JLabel createImageLabel(String path) {
-        File file = resolveImageFile(path);
-        if (file == null || !file.exists()) {
-            return new JLabel("File not found: " + path);
-        }
-        ImageIcon icon = new ImageIcon(file.getAbsolutePath());
-        Image scaled = icon.getImage().getScaledInstance(220, 160, Image.SCALE_SMOOTH);
-        JLabel label = new JLabel(new ImageIcon(scaled));
-        label.setToolTipText(file.getAbsolutePath());
-        label.setBorder(BorderFactory.createLineBorder(Color.DARK_GRAY));
-        return label;
-    }
-
     private File resolveImageFile(String path) {
         if (path == null || path.isBlank()) {
             return null;
@@ -305,61 +405,119 @@ public class ReviewListFrame extends CommonFrame {
         return new File(System.getProperty("user.dir"), path);
     }
 
+    private ImageIcon imageIconFromPath(String path, int width, int height) {
+        File file = resolveImageFile(path);
+        if (file != null && file.exists()) {
+            ImageIcon icon = new ImageIcon(file.getAbsolutePath());
+            Image scaled = icon.getImage().getScaledInstance(width, height, Image.SCALE_SMOOTH);
+            return new ImageIcon(scaled);
+        }
+        return new ImageIcon(DEFAULT_IMAGE.getScaledInstance(width, height, Image.SCALE_SMOOTH));
+    }
+
+    private static Image loadImage(String path) {
+        return new ImageIcon(Objects.requireNonNull(
+                ReviewListFrame.class.getResource(path),
+                path)).getImage();
+    }
+
+    private static ImageIcon createIcon(String path, int width, int height) {
+        Image image = loadImage(path);
+        return new ImageIcon(image.getScaledInstance(width, height, Image.SCALE_SMOOTH));
+    }
+
+    private static class RoundedPanel extends JPanel {
+        private final int radius;
+
+        RoundedPanel(int radius) {
+            this.radius = radius;
+            setOpaque(false);
+        }
+
+        @Override
+        protected void paintComponent(Graphics g) {
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g2.setColor(getBackground());
+            g2.fillRoundRect(0, 0, getWidth(), getHeight(), radius, radius);
+            g2.dispose();
+            super.paintComponent(g);
+        }
+    }
+
     private static class ReviewSummaryRenderer extends JPanel implements ListCellRenderer<Review> {
-        private static final Dimension THUMB_SIZE = new Dimension(80, 60);
         private final JLabel thumbnailLabel = new JLabel();
         private final JLabel titleLabel = new JLabel();
         private final JLabel priceLabel = new JLabel();
+        private boolean selected;
 
         ReviewSummaryRenderer() {
-            setLayout(new BorderLayout(10, 0));
-            thumbnailLabel.setPreferredSize(THUMB_SIZE);
-            thumbnailLabel.setBorder(BorderFactory.createLineBorder(Color.LIGHT_GRAY));
+            setOpaque(false);
+            setLayout(new BorderLayout());
+            setBorder(BorderFactory.createEmptyBorder(6, 12, 16, 12));
+
+            thumbnailLabel.setPreferredSize(LIST_THUMB_SIZE);
             thumbnailLabel.setHorizontalAlignment(SwingConstants.CENTER);
             thumbnailLabel.setVerticalAlignment(SwingConstants.CENTER);
 
-            JPanel textPanel = new JPanel(new GridLayout(2, 1));
-            titleLabel.setFont(titleLabel.getFont().deriveFont(Font.BOLD));
+            JPanel textPanel = new JPanel();
+            textPanel.setLayout(new BoxLayout(textPanel, BoxLayout.Y_AXIS));
+            textPanel.setOpaque(false);
+
+            titleLabel.setFont(titleLabel.getFont().deriveFont(Font.BOLD, 16f));
+            titleLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
+            titleLabel.setBorder(BorderFactory.createEmptyBorder(0, 0, 4, 0));
+
             priceLabel.setForeground(Color.DARK_GRAY);
+            priceLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
+
             textPanel.add(titleLabel);
             textPanel.add(priceLabel);
 
-            add(thumbnailLabel, BorderLayout.WEST);
-            add(textPanel, BorderLayout.CENTER);
-            setBorder(BorderFactory.createEmptyBorder(6, 6, 6, 6));
+            JPanel inner = new JPanel(new BorderLayout(10, 0));
+            inner.setOpaque(false);
+            inner.add(thumbnailLabel, BorderLayout.WEST);
+            inner.add(textPanel, BorderLayout.CENTER);
+
+            add(inner, BorderLayout.CENTER);
         }
 
         @Override
         public Component getListCellRendererComponent(JList<? extends Review> list, Review review, int index,
                                                       boolean isSelected, boolean cellHasFocus) {
+            this.selected = isSelected;
             if (review != null) {
-                thumbnailLabel.setIcon(new ImageIcon(loadThumbnail(review)));
+                thumbnailLabel.setIcon(loadThumbnail(review));
                 titleLabel.setText(String.format("%s · %d pts", titleOrDefault(review), review.getRating()));
-                priceLabel.setText(String.format("Deposit %s / Monthly %s", formatMoneyStatic(review.getDeposit()), formatMoneyStatic(review.getMonthly())));
+                priceLabel.setText(String.format("Deposit %s / Monthly %s",
+                        formatMoneyStatic(review.getDeposit()), formatMoneyStatic(review.getMonthly())));
             } else {
                 thumbnailLabel.setIcon(null);
                 titleLabel.setText("No reviews");
                 priceLabel.setText("");
             }
-
-            if (isSelected) {
-                setBackground(list.getSelectionBackground());
-                setForeground(list.getSelectionForeground());
-            } else {
-                setBackground(list.getBackground());
-                setForeground(list.getForeground());
-            }
-            setOpaque(true);
+            setPreferredSize(new Dimension(0, 110));
             return this;
         }
 
-        private Image loadThumbnail(Review review) {
+        @Override
+        protected void paintComponent(Graphics g) {
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g2.setColor(selected ? new Color(0xDDE6F7) : Color.WHITE);
+            g2.fillRoundRect(8, 0, getWidth() - 16, getHeight() - 8, 20, 20);
+            g2.dispose();
+            super.paintComponent(g);
+        }
+
+        private ImageIcon loadThumbnail(Review review) {
             File file = resolveImageFileStatic(review.getImagePaths().stream().findFirst().orElse(null));
             if (file == null || !file.exists()) {
-                file = new File("assets/images/default.png"); // TODO: replace with actual default image
+                return DEFAULT_THUMB_ICON;
             }
             ImageIcon icon = new ImageIcon(file.getAbsolutePath());
-            return icon.getImage().getScaledInstance(THUMB_SIZE.width, THUMB_SIZE.height, Image.SCALE_SMOOTH);
+            Image scaled = icon.getImage().getScaledInstance(LIST_THUMB_SIZE.width, LIST_THUMB_SIZE.height, Image.SCALE_SMOOTH);
+            return new ImageIcon(scaled);
         }
 
         private static String formatMoneyStatic(int value) {

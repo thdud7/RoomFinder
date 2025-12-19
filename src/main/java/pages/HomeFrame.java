@@ -173,14 +173,14 @@ public class HomeFrame extends CommonFrame {
     private class MapPanel extends JPanel {
         private final Font titleFont = new Font("SansSerif", Font.BOLD, 15);
         private final Font subtitleFont = new Font("SansSerif", Font.PLAIN, 12);
-        private final Image originalImage;
+        //private final Image originalImage;
         private Integer hoveredZoneId = null;
 
         MapPanel() {
             setPreferredSize(MAP_SIZE);
             setOpaque(true);
             setBackground(Color.WHITE);
-            this.originalImage = originalMapImage;
+            //this.originalImage = originalMapImage;
             addMouseListener(new MouseAdapter() {
                 @Override
                 public void mouseClicked(MouseEvent e) {
@@ -231,7 +231,8 @@ public class HomeFrame extends CommonFrame {
                 int centerY = bounds.y + bounds.height / 2;
 
                 String zoneName = zone.getName();
-                String stats = String.format("%.1f pts / %d reviews", zone.getAverageRating(), zone.getReviewCount());
+                String stats = String.format("%d reviews", zone.getReviewCount());
+                //String stats = String.format("%.1f pts / %d reviews", zone.getAverageRating(), zone.getReviewCount());
 
                 drawLabel(g2, zoneName, centerX, centerY - 8, titleFont);
                 drawLabel(g2, stats, centerX, centerY + 16, subtitleFont);

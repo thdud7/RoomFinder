@@ -10,7 +10,6 @@ import java.util.Objects;
 
 public class CommonFrame extends JFrame {
     public static final Cursor HAND_CURSOR = Cursor.getPredefinedCursor(Cursor.HAND_CURSOR);
-    private static final ImageIcon PING_ICON = loadPingIcon();
 
     public CommonFrame() {
         setTitle("Room Finder");
@@ -26,12 +25,16 @@ public class CommonFrame extends JFrame {
         nav.setBackground(new Color(0,102,179));
         nav.setPreferredSize(new Dimension(0, 80));
 
-        RoundButton homeButton = new RoundButton("Back to Map", PING_ICON,
+        ImageIcon pingIcon = new ImageIcon(Objects.requireNonNull(
+                CommonFrame.class.getResource("/assets/Ping.png"),
+                "assets/Ping.png"));
+        Image scaledPing = pingIcon.getImage().getScaledInstance(32, 32, Image.SCALE_SMOOTH);
+        RoundButton homeButton = new RoundButton("Back to Map", new ImageIcon(scaledPing),
                 Color.WHITE, new Color(0, 102, 179), 26);
         homeButton.setHorizontalTextPosition(SwingConstants.RIGHT);
         homeButton.setForeground(new Color(0, 102, 179));
         homeButton.setFont(new Font("SansSerif", Font.BOLD, 18));
-        homeButton.setPreferredSize(new Dimension(220, 52));
+        homeButton.setPreferredSize(new Dimension(220, 45));
         homeButton.addActionListener(e -> navigateHome());
         JPanel leftPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 20, 20));
         leftPanel.setOpaque(false);
@@ -47,7 +50,7 @@ public class CommonFrame extends JFrame {
                 Color.red, new Color(220, 53, 69), 24);
         logoutButton.setForeground(new Color(255, 255, 255));
         logoutButton.setFont(new Font("SansSerif", Font.BOLD, 16));
-        logoutButton.setPreferredSize(new Dimension(170, 48));
+        logoutButton.setPreferredSize(new Dimension(170, 45));
         logoutButton.addActionListener(e -> logout());
 
         JPanel rightPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 20, 20));

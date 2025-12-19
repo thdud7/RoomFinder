@@ -89,4 +89,17 @@
   "content" : "No major comments.",
   "date" : "2025-12-14",
   "imagePaths" : [ "assets/images/img_1765720190037_7a7c490b.jpg" ]
+}, {
+  "id" : 208,
+  "zoneId" : 2,
+  "userId" : "1234",
+  "nickname" : "CS21",
+  "title" : "개밤티원룸",
+  "rating" : 4,
+  "deposit" : 500,
+  "monthly" : 50,
+  "maintenanceIncluded" : true,
+  "content" : "층간소음 맛집",
+  "date" : "2025-12-19",
+  "imagePaths" : [ ]
 } ]
