@@ -5,12 +5,16 @@ import model.User;
 
 import javax.swing.*;
 import java.awt.*;
+import java.net.URL;
+import java.util.Objects;
 
 public class CommonFrame extends JFrame {
+    private static final ImageIcon PING_ICON = loadPingIcon();
+
     public CommonFrame() {
-        setTitle("Where to live?");
+        setTitle("Room Finder");
         setSize(1200,800);
-        setLocationRelativeTo(null);
+        //setLocationRelativeTo(null);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLayout(new BorderLayout());
         add(commonNavBar(), BorderLayout.NORTH);
@@ -21,22 +25,18 @@ public class CommonFrame extends JFrame {
         nav.setBackground(new Color(0,102,179));
         nav.setPreferredSize(new Dimension(0, 80));
 
-        JButton homeButton = new JButton("Back to Map");
+        JButton homeButton = new JButton("Back to Map", PING_ICON);
+        homeButton.setHorizontalTextPosition(SwingConstants.RIGHT);
         homeButton.setFocusPainted(false);
         homeButton.setBackground(Color.WHITE);
         homeButton.setForeground(new Color(0, 102, 179));
+        homeButton.setBorder(BorderFactory.createEmptyBorder(5, 12, 5, 12));
+        homeButton.setOpaque(true);
         homeButton.addActionListener(e -> navigateHome());
         JPanel leftPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 20, 20));
         leftPanel.setOpaque(false);
         leftPanel.add(homeButton);
 
-        JLabel title = new JLabel("🏠  Where should we live?");
-        title.setForeground(Color.WHITE);
-        title.setFont(new Font("SansSerif", Font.BOLD, 20));
-        title.setBorder(BorderFactory.createEmptyBorder(10, 0, 10, 0));
-        JPanel centerPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 0, 20));
-        centerPanel.setOpaque(false);
-        centerPanel.add(title);
 
         JLabel user = new JLabel(getCurrentUserLabel());
         user.setForeground(Color.WHITE);
@@ -58,7 +58,6 @@ public class CommonFrame extends JFrame {
         rightPanel.add(logoutButton);
 
         nav.add(leftPanel, BorderLayout.WEST);
-        nav.add(centerPanel, BorderLayout.CENTER);
         nav.add(rightPanel, BorderLayout.EAST);
 
         return nav;
@@ -89,5 +88,12 @@ public class CommonFrame extends JFrame {
             }
             new LandingFrame();
         });
+    }
+
+    private static ImageIcon loadPingIcon() {
+        URL resource = Objects.requireNonNull(
+                CommonFrame.class.getResource("/assets/Ping.png"),
+                "assets/Ping.png");
+        return new ImageIcon(resource);
     }
 }

@@ -9,6 +9,8 @@ import javax.swing.border.TitledBorder;
 import java.awt.*;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.awt.image.BufferedImage;
+import java.net.URL;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -115,11 +117,20 @@ public class HomeFrame extends CommonFrame {
     }
 
     private MapImageResource loadMapImage() {
-        ImageIcon icon = new ImageIcon(Objects.requireNonNull(
-                HomeFrame.class.getResource("/assets/map.png"),
-                "assets/map.png"));
-        Image original = icon.getImage();
-        Image scaled = original.getScaledInstance(MAP_SIZE.width, MAP_SIZE.height, Image.SCALE_SMOOTH);
+        URL resource = Objects.requireNonNull(HomeFrame.class.getResource("/assets/map.png"), "assets/map.png");
+        ImageIcon icon = new ImageIcon(resource);
+
+        BufferedImage original = new BufferedImage(icon.getIconWidth(), icon.getIconHeight(), BufferedImage.TYPE_INT_ARGB);
+        Graphics2D gOriginal = original.createGraphics();
+        gOriginal.drawImage(icon.getImage(), 0, 0, null);
+        gOriginal.dispose();
+
+        BufferedImage scaled = new BufferedImage(MAP_SIZE.width, MAP_SIZE.height, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D gScaled = scaled.createGraphics();
+        gScaled.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+        gScaled.drawImage(original, 0, 0, MAP_SIZE.width, MAP_SIZE.height, null);
+        gScaled.dispose();
+
         return new MapImageResource(original, scaled, icon.getIconWidth(), icon.getIconHeight());
     }
 
