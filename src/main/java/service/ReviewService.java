@@ -32,7 +32,7 @@ public class ReviewService {
 
     public Review getReviewById(int reviewId) {
         return reviewRepository.findById(reviewId)
-                .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 후기입니다: " + reviewId));
+                .orElseThrow(() -> new IllegalArgumentException("Review does not exist: " + reviewId));
     }
 
     public List<Review> getReviewsByZone(int zoneId) {
@@ -51,8 +51,8 @@ public class ReviewService {
         Zone zone = ensureZoneExists(request.getZoneId());
         User user = ensureUserExists(request.getUserId());
         validateRating(request.getRating());
-        validateMoney(request.getDeposit(), "보증금");
-        validateMoney(request.getMonthly(), "월세");
+        validateMoney(request.getDeposit(), "Deposit");
+        validateMoney(request.getMonthly(), "Monthly rent");
         validateTitle(request.getTitle());
         validateContent(request.getContent());
 
@@ -107,11 +107,11 @@ public class ReviewService {
             existing.setRating(rating);
         });
         request.getDeposit().ifPresent(deposit -> {
-            validateMoney(deposit, "보증금");
+            validateMoney(deposit, "Deposit");
             existing.setDeposit(deposit);
         });
         request.getMonthly().ifPresent(monthly -> {
-            validateMoney(monthly, "월세");
+            validateMoney(monthly, "Monthly rent");
             existing.setMonthly(monthly);
         });
         request.getMaintenanceIncluded().ifPresent(existing::setMaintenanceIncluded);
@@ -147,35 +147,35 @@ public class ReviewService {
 
     private Zone ensureZoneExists(int zoneId) {
         return zoneService.getZoneById(zoneId)
-                .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 구역입니다: " + zoneId));
+                .orElseThrow(() -> new IllegalArgumentException("Zone does not exist: " + zoneId));
     }
 
     private User ensureUserExists(String userId) {
         return userRepository.findById(userId)
-                .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 사용자입니다: " + userId));
+                .orElseThrow(() -> new IllegalArgumentException("User does not exist: " + userId));
     }
 
     private void validateRating(int rating) {
         if (rating < 1 || rating > 5) {
-            throw new IllegalArgumentException("평점은 1~5 범위여야 합니다.");
+            throw new IllegalArgumentException("Rating must be between 1 and 5.");
         }
     }
 
     private void validateMoney(int value, String field) {
         if (value < 0) {
-            throw new IllegalArgumentException(field + "은 0 이상이어야 합니다.");
+            throw new IllegalArgumentException(field + " must be zero or positive.");
         }
     }
 
     private void validateContent(String content) {
         if (content == null || content.isBlank()) {
-            throw new IllegalArgumentException("후기 내용은 필수입니다.");
+            throw new IllegalArgumentException("Review content is required.");
         }
     }
 
     private void validateTitle(String title) {
         if (title == null || title.isBlank()) {
-            throw new IllegalArgumentException("후기 제목을 입력하세요.");
+            throw new IllegalArgumentException("Please enter a review title.");
         }
     }
 
@@ -188,7 +188,7 @@ public class ReviewService {
 
     private String sanitizeTitle(String provided) {
         if (provided == null || provided.isBlank()) {
-            throw new IllegalArgumentException("후기 제목을 입력하세요.");
+            throw new IllegalArgumentException("Please enter a review title.");
         }
         return provided.trim();
     }

@@ -21,7 +21,7 @@ public class CommonFrame extends JFrame {
         nav.setBackground(new Color(0,102,179));
         nav.setPreferredSize(new Dimension(0, 80));
 
-        JButton homeButton = new JButton("메인 지도");
+        JButton homeButton = new JButton("Back to Map");
         homeButton.setFocusPainted(false);
         homeButton.setBackground(Color.WHITE);
         homeButton.setForeground(new Color(0, 102, 179));
@@ -30,7 +30,7 @@ public class CommonFrame extends JFrame {
         leftPanel.setOpaque(false);
         leftPanel.add(homeButton);
 
-        JLabel title = new JLabel("🏠  어디에 살지?");
+        JLabel title = new JLabel("🏠  Where should we live?");
         title.setForeground(Color.WHITE);
         title.setFont(new Font("SansSerif", Font.BOLD, 20));
         title.setBorder(BorderFactory.createEmptyBorder(10, 0, 10, 0));
@@ -43,7 +43,7 @@ public class CommonFrame extends JFrame {
         user.setFont(new Font("SansSerif", Font.PLAIN, 16));
         user.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
 
-        JButton logoutButton = new JButton("로그아웃");
+        JButton logoutButton = new JButton("Log Out");
         logoutButton.setFocusPainted(false);
         logoutButton.setBackground(new Color(220, 53, 69));
         logoutButton.setForeground(Color.WHITE);
@@ -71,7 +71,7 @@ public class CommonFrame extends JFrame {
 
     protected String getCurrentUserLabel() {
         return SessionContext.getCurrentUser()
-                .map(user -> user.getNickname() + " (" + user.getId() + ") 님")
+                .map(user -> user.getNickname() + " (" + user.getId() + ")")
                 .orElse("Guest");
     }
 
@@ -81,7 +81,13 @@ public class CommonFrame extends JFrame {
 
     protected void logout() {
         SessionContext.clear();
-        dispose();
-        SwingUtilities.invokeLater(LoginFrame::new);
+        SwingUtilities.invokeLater(() -> {
+            for (Window window : Window.getWindows()) {
+                if (window instanceof JFrame) {
+                    window.dispose();
+                }
+            }
+            new LandingFrame();
+        });
     }
 }

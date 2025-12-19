@@ -9,7 +9,7 @@ import service.ZoneService;
 
 /**
  * Simple application context that wires repositories and services together
- * so Swing 화면에서 쉽게 재사용할 수 있다.
+ * so Swing screens can reuse them easily.
  */
 public final class AppContext {
     private static final UserRepository USER_REPOSITORY = new UserRepository();

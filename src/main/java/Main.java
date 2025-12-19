@@ -1,7 +1,7 @@
-import pages.LoginFrame;
+import pages.LandingFrame;
 
 public class Main {
     public static void main(String[] args) {
-        new LoginFrame();
+        javax.swing.SwingUtilities.invokeLater(LandingFrame::new);
     }
 }

@@ -38,7 +38,7 @@ public class ReviewFormFrame extends CommonFrame {
     private final JSpinner ratingSpinner = new JSpinner(new SpinnerNumberModel(4, 1, 5, 1));
     private final JTextField depositField = new JTextField("0", 6);
     private final JTextField monthlyField = new JTextField("0", 6);
-    private final JCheckBox maintenanceCheck = new JCheckBox("관리비 포함");
+    private final JCheckBox maintenanceCheck = new JCheckBox("Maintenance Included");
     private final JTextField dateField = new JTextField(LocalDate.now().toString());
     private final JTextField imagePathsField = new JTextField(25);
     private final JTextArea contentArea = new JTextArea(8, 20);
@@ -50,17 +50,17 @@ public class ReviewFormFrame extends CommonFrame {
         this.zoneService = AppContext.zoneService();
         this.reviewService = AppContext.reviewService();
         this.currentUser = SessionContext.getCurrentUser()
-                .orElseThrow(() -> new IllegalStateException("로그인이 필요합니다."));
+                .orElseThrow(() -> new IllegalStateException("Login is required."));
 
         Zone zone = zoneService.getZoneById(zoneId)
-                .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 구역입니다: " + zoneId));
+                .orElseThrow(() -> new IllegalArgumentException("Zone does not exist: " + zoneId));
         authorLabel.setText(currentUser.getNickname() + " (" + currentUser.getId() + ")");
         buildUI(zone);
         setVisible(true);
     }
 
     private void buildUI(Zone zone) {
-        setTitle(zone.getName() + " - 후기 작성");
+        setTitle(zone.getName() + " - Write Review");
         JPanel contentPanel = new JPanel(new BorderLayout(10, 10));
         contentPanel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
         contentPanel.add(createZoneInfoPanel(zone), BorderLayout.NORTH);
@@ -69,10 +69,10 @@ public class ReviewFormFrame extends CommonFrame {
     }
 
     private JComponent createZoneInfoPanel(Zone zone) {
-        JLabel zoneLabel = new JLabel("작성 구역: " + zone.getName());
+        JLabel zoneLabel = new JLabel("Selected Zone: " + zone.getName());
         zoneLabel.setFont(new Font("SansSerif", Font.BOLD, 18));
         JLabel descLabel = new JLabel(
-                zone.getDescription() == null ? "구역 설명 없음" : zone.getDescription());
+                zone.getDescription() == null ? "No zone description" : zone.getDescription());
 
         JPanel panel = new JPanel();
         panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
@@ -91,24 +91,24 @@ public class ReviewFormFrame extends CommonFrame {
         gbc.gridx = 0;
         gbc.gridy = 0;
 
-        addRow(formPanel, gbc, "작성자", authorLabel);
-        addRow(formPanel, gbc, "제목", titleField);
-        addRow(formPanel, gbc, "평점 (1~5)", ratingSpinner);
-        addRow(formPanel, gbc, "보증금(만원)", depositField);
-        addRow(formPanel, gbc, "월세(만원)", monthlyField);
+        addRow(formPanel, gbc, "Author", authorLabel);
+        addRow(formPanel, gbc, "Title", titleField);
+        addRow(formPanel, gbc, "Rating (1-5)", ratingSpinner);
+        addRow(formPanel, gbc, "Deposit (10k KRW)", depositField);
+        addRow(formPanel, gbc, "Monthly Rent (10k KRW)", monthlyField);
         addRow(formPanel, gbc, "", maintenanceCheck);
-        addRow(formPanel, gbc, "작성일(YYYY-MM-DD)", dateField);
-        addRow(formPanel, gbc, "사진 파일", createImagePickerRow());
+        addRow(formPanel, gbc, "Date (YYYY-MM-DD)", dateField);
+        addRow(formPanel, gbc, "Image Files", createImagePickerRow());
 
         contentArea.setLineWrap(true);
         contentArea.setWrapStyleWord(true);
         JScrollPane contentScroll = new JScrollPane(contentArea);
         contentScroll.setPreferredSize(new Dimension(300, 150));
-        addRow(formPanel, gbc, "후기 내용", contentScroll);
+        addRow(formPanel, gbc, "Review Content", contentScroll);
 
         JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
-        JButton submitButton = new JButton("등록");
-        JButton cancelButton = new JButton("취소");
+        JButton submitButton = new JButton("Submit");
+        JButton cancelButton = new JButton("Cancel");
         submitButton.addActionListener(e -> submitReview());
         cancelButton.addActionListener(e -> dispose());
         buttonPanel.add(cancelButton);
@@ -158,13 +158,13 @@ public class ReviewFormFrame extends CommonFrame {
             );
 
             Review created = reviewService.createReview(request);
-            JOptionPane.showMessageDialog(this, "후기가 등록되었습니다.", "완료", JOptionPane.INFORMATION_MESSAGE);
+            JOptionPane.showMessageDialog(this, "Your review has been submitted.", "Success", JOptionPane.INFORMATION_MESSAGE);
             if (onCreated != null) {
                 onCreated.accept(created);
             }
             dispose();
         } catch (Exception ex) {
-            JOptionPane.showMessageDialog(this, ex.getMessage(), "오류", JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(this, ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
         }
     }
 
@@ -180,7 +180,7 @@ public class ReviewFormFrame extends CommonFrame {
         JPanel panel = new JPanel(new BorderLayout(8, 0));
         imagePathsField.setEditable(false);
         updateImagePathPreview();
-        JButton pickerButton = new JButton("파일 선택");
+        JButton pickerButton = new JButton("Select Files");
         pickerButton.addActionListener(e -> chooseImageFiles());
         panel.add(imagePathsField, BorderLayout.CENTER);
         panel.add(pickerButton, BorderLayout.EAST);
@@ -189,7 +189,7 @@ public class ReviewFormFrame extends CommonFrame {
 
     private void chooseImageFiles() {
         JFileChooser chooser = new JFileChooser();
-        chooser.setDialogTitle("사진 파일 선택");
+        chooser.setDialogTitle("Select Image Files");
         chooser.setMultiSelectionEnabled(true);
         chooser.setFileSelectionMode(JFileChooser.FILES_ONLY);
         int result = chooser.showOpenDialog(this);
@@ -209,8 +209,8 @@ public class ReviewFormFrame extends CommonFrame {
                 updateImagePathPreview();
             } catch (IOException ex) {
                 JOptionPane.showMessageDialog(this,
-                        "파일을 저장하는 중 오류가 발생했습니다: " + ex.getMessage(),
-                        "파일 저장 오류",
+                        "An error occurred while saving files: " + ex.getMessage(),
+                        "Image Save Error",
                         JOptionPane.ERROR_MESSAGE);
             }
         }
@@ -218,7 +218,7 @@ public class ReviewFormFrame extends CommonFrame {
 
     private void updateImagePathPreview() {
         if (selectedImagePaths.isEmpty()) {
-            imagePathsField.setText("선택된 파일 없음");
+            imagePathsField.setText("No files selected");
         } else {
             imagePathsField.setText(String.join(", ", selectedImagePaths));
         }
@@ -226,7 +226,7 @@ public class ReviewFormFrame extends CommonFrame {
 
     private String storeImageFile(File source) throws IOException {
         if (source == null || !source.exists()) {
-            throw new IOException("존재하지 않는 파일입니다.");
+            throw new IOException("File does not exist.");
         }
         Files.createDirectories(IMAGE_STORAGE_DIR_ABSOLUTE);
         String extension = getFileExtension(source.getName());

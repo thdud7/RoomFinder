@@ -4,7 +4,7 @@ import javax.swing.*;
 
 public class MainFrame extends JFrame {
     public MainFrame() {
-        setTitle("java 과제");
+        setTitle("Java Assignment");
         setSize(1280, 800);
         setDefaultCloseOperation(EXIT_ON_CLOSE);
 

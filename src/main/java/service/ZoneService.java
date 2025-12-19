@@ -27,7 +27,7 @@ public class ZoneService {
 
     public Zone recalculateZoneStats(int zoneId) {
         Zone zone = zoneRepository.findById(zoneId)
-                .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 구역입니다: " + zoneId));
+                .orElseThrow(() -> new IllegalArgumentException("Zone does not exist: " + zoneId));
 
         List<Review> reviews = reviewRepository.findByZoneId(zoneId);
         zone.setReviewCount(reviews.size());

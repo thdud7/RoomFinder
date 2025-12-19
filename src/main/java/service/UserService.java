@@ -29,7 +29,7 @@ public class UserService {
 
     public User createUser(String nickname, String password) {
         if (nickname == null || nickname.isBlank()) {
-            throw new IllegalArgumentException("닉네임은 필수입니다.");
+            throw new IllegalArgumentException("Nickname is required.");
         }
 
         String trimmed = nickname.trim();
@@ -55,6 +55,6 @@ public class UserService {
                 return candidateId;
             }
         }
-        throw new IllegalStateException("사용자 ID를 생성할 수 없습니다. 데이터 파일을 확인하세요.");
+        throw new IllegalStateException("Unable to generate a user ID. Check the data files.");
     }
 }

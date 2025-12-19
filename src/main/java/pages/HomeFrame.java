@@ -45,7 +45,7 @@ public class HomeFrame extends CommonFrame {
     }
 
     private void initZoneAreas() {
-        // 임의 구역 좌표/크기 정의 (map.png 원본 기준)
+        // Define placeholder zone coordinates/sizes using the original map.png
         zonePolygons.put(1, polygon(
                 1168, 332,
                 1436, 440,
@@ -99,7 +99,7 @@ public class HomeFrame extends CommonFrame {
     private JComponent createMapPanel() {
         MapPanel mapPanel = new MapPanel();
         JPanel wrapper = new JPanel(new BorderLayout());
-        wrapper.setBorder(new TitledBorder("지도 보기"));
+        wrapper.setBorder(new TitledBorder("Map View"));
 
         JPanel mapContainer = new JPanel(new GridBagLayout());
         mapContainer.setBackground(Color.WHITE);
@@ -117,7 +117,7 @@ public class HomeFrame extends CommonFrame {
     private MapImageResource loadMapImage() {
         URL resource = HomeFrame.class.getResource("/assets/map.png");
         if (resource == null) {
-            throw new IllegalStateException("map.png 리소스를 찾을 수 없습니다. src/main/resources/assets 에 파일이 있는지 확인하세요.");
+            throw new IllegalStateException("Unable to find map.png. Make sure it exists in src/main/resources/assets.");
         }
         ImageIcon icon = new ImageIcon(resource);
         Image original = icon.getImage();
@@ -127,7 +127,7 @@ public class HomeFrame extends CommonFrame {
 
     private Polygon polygon(int... coordinates) {
         if (originalMapWidth <= 0 || originalMapHeight <= 0) {
-            throw new IllegalStateException("원본 지도 크기를 불러올 수 없습니다.");
+            throw new IllegalStateException("Unable to load the original map dimensions.");
         }
         double scaleX = MAP_SIZE.width / (double) originalMapWidth;
         double scaleY = MAP_SIZE.height / (double) originalMapHeight;
@@ -138,7 +138,7 @@ public class HomeFrame extends CommonFrame {
         }
         coordinates = scaled;
         if (coordinates.length < 6 || coordinates.length % 2 != 0) {
-            throw new IllegalArgumentException("다각형 좌표는 (x,y) 쌍으로 3개 이상 필요합니다.");
+            throw new IllegalArgumentException("Polygon coordinates require at least three (x,y) pairs.");
         }
         int points = coordinates.length / 2;
         int[] x = new int[points];
@@ -210,10 +210,10 @@ public class HomeFrame extends CommonFrame {
                 int centerX = bounds.x + bounds.width / 2;
                 int centerY = bounds.y + bounds.height / 2;
 
-                String zoneName = zone != null ? zone.getName() : "구역 " + zoneId;
+                String zoneName = zone != null ? zone.getName() : "Zone " + zoneId;
                 String stats = zone != null
-                        ? String.format("%.1f점 / %d개", zone.getAverageRating(), zone.getReviewCount())
-                        : "리뷰 없음";
+                        ? String.format("%.1f pts / %d reviews", zone.getAverageRating(), zone.getReviewCount())
+                        : "No reviews yet";
 
                 drawLabel(g2, zoneName, centerX, centerY - 8, titleFont);
                 drawLabel(g2, stats, centerX, centerY + 16, subtitleFont);
@@ -245,8 +245,8 @@ public class HomeFrame extends CommonFrame {
                         openReviewListPage(zone);
                     } else {
                         JOptionPane.showMessageDialog(MapPanel.this,
-                                "아직 등록되지 않은 구역입니다. 관리자에게 문의하세요.",
-                                "미등록 구역", JOptionPane.INFORMATION_MESSAGE);
+                                "This zone has not been registered yet. Please contact an administrator.",
+                                "Unregistered Zone", JOptionPane.INFORMATION_MESSAGE);
                     }
                     return;
                 }
