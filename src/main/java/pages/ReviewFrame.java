@@ -1,6 +1,7 @@
 package pages;
 
 import app.AppState;
+import components.ResizeImage;
 import model.Review;
 import model.Zone;
 import model.User;
@@ -13,12 +14,13 @@ import java.io.File;
 import java.util.Objects;
 import java.util.Optional;
 
-public class ReviewListFrame extends CommonFrame {
+public class ReviewFrame extends CommonFrame {
     private static final Dimension LIST_THUMB_SIZE = new Dimension(80, 60);
     private static final Image DEFAULT_IMAGE = loadImage("/assets/defaultImage.png");
-    private static final ImageIcon DEFAULT_THUMB_ICON = new ImageIcon(DEFAULT_IMAGE.getScaledInstance(
-            LIST_THUMB_SIZE.width, LIST_THUMB_SIZE.height, Image.SCALE_SMOOTH));
-    private static final ImageIcon DEFAULT_ATTACHMENT_ICON = new ImageIcon(DEFAULT_IMAGE.getScaledInstance(220, 160, Image.SCALE_SMOOTH));
+    private static final ImageIcon DEFAULT_THUMB_ICON = new ImageIcon(
+            ResizeImage.scaleImage(DEFAULT_IMAGE, LIST_THUMB_SIZE.width, LIST_THUMB_SIZE.height));
+    private static final ImageIcon DEFAULT_ATTACHMENT_ICON = new ImageIcon(
+            ResizeImage.scaleImage(DEFAULT_IMAGE, 220, 160));
     private static final ImageIcon FILLED_STAR_ICON = createIcon("/assets/filledStar.png", 20, 20);
     private static final ImageIcon EMPTY_STAR_ICON = createIcon("/assets/emptyStar.png", 20, 20);
     private static final ImageIcon PENCIL_ICON = createIcon("/assets/pencil.png", 18, 18);
@@ -44,7 +46,7 @@ public class ReviewListFrame extends CommonFrame {
     private final JButton deleteButton = new JButton("Delete");
     private Review selectedReview;
 
-    public ReviewListFrame(int zoneId) {
+    public ReviewFrame(int zoneId) {
         this.zoneService = AppState.zones();
         this.reviewService = AppState.reviews();
         this.zoneId = zoneId;
@@ -409,21 +411,22 @@ public class ReviewListFrame extends CommonFrame {
         File file = resolveImageFile(path);
         if (file != null && file.exists()) {
             ImageIcon icon = new ImageIcon(file.getAbsolutePath());
-            Image scaled = icon.getImage().getScaledInstance(width, height, Image.SCALE_SMOOTH);
+            Image scaled = ResizeImage.scaleImage(icon.getImage(), width, height);
             return new ImageIcon(scaled);
         }
-        return new ImageIcon(DEFAULT_IMAGE.getScaledInstance(width, height, Image.SCALE_SMOOTH));
+        Image scaled = ResizeImage.scaleImage(DEFAULT_IMAGE, width, height);
+        return new ImageIcon(scaled);
     }
 
     private static Image loadImage(String path) {
         return new ImageIcon(Objects.requireNonNull(
-                ReviewListFrame.class.getResource(path),
+                ReviewFrame.class.getResource(path),
                 path)).getImage();
     }
 
     private static ImageIcon createIcon(String path, int width, int height) {
         Image image = loadImage(path);
-        return new ImageIcon(image.getScaledInstance(width, height, Image.SCALE_SMOOTH));
+        return new ImageIcon(ResizeImage.scaleImage(image, width, height));
     }
 
     private static class RoundedPanel extends JPanel {
@@ -516,7 +519,7 @@ public class ReviewListFrame extends CommonFrame {
                 return DEFAULT_THUMB_ICON;
             }
             ImageIcon icon = new ImageIcon(file.getAbsolutePath());
-            Image scaled = icon.getImage().getScaledInstance(LIST_THUMB_SIZE.width, LIST_THUMB_SIZE.height, Image.SCALE_SMOOTH);
+            Image scaled = ResizeImage.scaleImage(icon.getImage(), LIST_THUMB_SIZE.width, LIST_THUMB_SIZE.height);
             return new ImageIcon(scaled);
         }
 

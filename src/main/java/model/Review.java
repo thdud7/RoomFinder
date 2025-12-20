@@ -3,9 +3,6 @@ package model;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Represents an individual review for a zone.
- */
 public class Review {
     private int id;
     private int zoneId;

@@ -5,7 +5,6 @@ import model.Zone;
 import service.ZoneService;
 
 import javax.swing.*;
-import javax.swing.border.TitledBorder;
 import java.awt.*;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
@@ -108,7 +107,7 @@ public class HomeFrame extends CommonFrame {
 
     private void openReviewListPage(Zone zone) {
         dispose();
-        new ReviewListFrame(zone.getId());
+        new ReviewFrame(zone.getId());
     }
 
     private MapImageResource loadMapImage() {

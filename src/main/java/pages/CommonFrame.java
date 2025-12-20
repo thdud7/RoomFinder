@@ -1,6 +1,8 @@
 package pages;
 
 import app.AppState;
+import components.ResizeImage;
+import components.RoundButton;
 import model.User;
 
 import javax.swing.*;
@@ -28,7 +30,7 @@ public class CommonFrame extends JFrame {
         ImageIcon pingIcon = new ImageIcon(Objects.requireNonNull(
                 CommonFrame.class.getResource("/assets/Ping.png"),
                 "assets/Ping.png"));
-        Image scaledPing = pingIcon.getImage().getScaledInstance(32, 32, Image.SCALE_SMOOTH);
+        Image scaledPing = ResizeImage.scaleImage(pingIcon.getImage(), 32, 32);
         RoundButton homeButton = new RoundButton("Back to Map", new ImageIcon(scaledPing),
                 Color.WHITE, new Color(0, 102, 179), 26);
         homeButton.setHorizontalTextPosition(SwingConstants.RIGHT);
@@ -96,37 +98,7 @@ public class CommonFrame extends JFrame {
                 CommonFrame.class.getResource("/assets/Ping.png"),
                 "assets/Ping.png");
         ImageIcon icon = new ImageIcon(resource);
-        Image image = icon.getImage().getScaledInstance(32, 32, Image.SCALE_SMOOTH);
-        return new ImageIcon(image);
+        return new ImageIcon(ResizeImage.scaleImage(icon.getImage(), 32, 32));
     }
 
-    private static class RoundButton extends JButton {
-        private final Color fill;
-        private final Color stroke;
-        private final int radius;
-
-        RoundButton(String text, Icon icon, Color fill, Color stroke, int radius) {
-            super(text, icon);
-            this.fill = fill;
-            this.stroke = stroke;
-            this.radius = radius;
-            setContentAreaFilled(false);
-            setFocusPainted(false);
-            setBorderPainted(false);
-            setOpaque(false);
-            setCursor(HAND_CURSOR);
-        }
-
-        @Override
-        protected void paintComponent(Graphics g) {
-            Graphics2D g2 = (Graphics2D) g.create();
-            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            g2.setColor(fill);
-            g2.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, radius, radius);
-            g2.setColor(stroke);
-            g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, radius, radius);
-            g2.dispose();
-            super.paintComponent(g);
-        }
-    }
 }
