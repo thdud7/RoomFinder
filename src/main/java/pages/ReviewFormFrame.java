@@ -7,7 +7,7 @@ import model.User;
 import model.Zone;
 import service.ReviewService;
 import service.ZoneService;
-import service.dto.ReviewCreateRequest;
+import service.ReviewCreateRequest;
 
 import javax.swing.*;
 import java.awt.*;
@@ -81,12 +81,12 @@ public class ReviewFormFrame extends JFrame {
         JPanel contentPanel = new JPanel(new BorderLayout(12, 12));
         contentPanel.setOpaque(false);
         contentPanel.setBorder(BorderFactory.createEmptyBorder(16, 16, 16, 16));
-        contentPanel.add(createZoneInfoPanel(zone), BorderLayout.NORTH);
-        contentPanel.add(createFormPanel(), BorderLayout.CENTER);
+        contentPanel.add(ZoneInfoPanel(zone), BorderLayout.NORTH);
+        contentPanel.add(FormPanel(), BorderLayout.CENTER);
         add(contentPanel, BorderLayout.CENTER);
     }
 
-    private JComponent createZoneInfoPanel(Zone zone) {
+    private JComponent ZoneInfoPanel(Zone zone) {
         JLabel zoneLabel = new JLabel("Selected Zone: " + zone.getName());
         zoneLabel.setFont(new Font("SansSerif", Font.BOLD, 18));
 
@@ -100,7 +100,7 @@ public class ReviewFormFrame extends JFrame {
         return panel;
     }
 
-    private JComponent createFormPanel() {
+    private JComponent FormPanel() {
         JPanel fieldsPanel = new JPanel(new GridBagLayout());
         fieldsPanel.setOpaque(false);
         GridBagConstraints gbc = new GridBagConstraints();

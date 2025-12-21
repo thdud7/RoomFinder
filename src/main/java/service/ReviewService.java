@@ -5,8 +5,6 @@ import model.User;
 import model.Zone;
 import repository.ReviewRepository;
 import repository.UserRepository;
-import service.dto.ReviewCreateRequest;
-import service.dto.ReviewUpdateRequest;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -26,9 +24,6 @@ public class ReviewService {
         this.userRepository = userRepository;
     }
 
-    public List<Review> getAllReviews() {
-        return reviewRepository.findAll();
-    }
 
     public Review getReviewById(int reviewId) {
         return reviewRepository.findById(reviewId)
@@ -40,11 +35,6 @@ public class ReviewService {
         List<Review> reviews = reviewRepository.findByZoneId(zoneId);
         reviews.sort(Comparator.comparing(Review::getDate).reversed());
         return reviews;
-    }
-
-    public List<Review> getReviewsByUser(String userId) {
-        ensureUserExists(userId);
-        return reviewRepository.findByUserId(userId);
     }
 
     public Review createReview(ReviewCreateRequest request) {
@@ -88,62 +78,12 @@ public class ReviewService {
         return review;
     }
 
-    public Review updateReview(int reviewId, ReviewUpdateRequest request) {
-        Review existing = getReviewById(reviewId);
-        int originalZoneId = existing.getZoneId();
-
-        request.getZoneId().ifPresent(zoneId -> {
-            ensureZoneExists(zoneId);
-            existing.setZoneId(zoneId);
-        });
-        request.getNickname().ifPresent(nickname ->
-                existing.setNickname(sanitizeNickname(nickname, existing.getNickname())));
-        request.getTitle().ifPresent(title -> {
-            validateTitle(title);
-            existing.setTitle(title.trim());
-        });
-        request.getRating().ifPresent(rating -> {
-            validateRating(rating);
-            existing.setRating(rating);
-        });
-        request.getDeposit().ifPresent(deposit -> {
-            validateMoney(deposit, "Deposit");
-            existing.setDeposit(deposit);
-        });
-        request.getMonthly().ifPresent(monthly -> {
-            validateMoney(monthly, "Monthly rent");
-            existing.setMonthly(monthly);
-        });
-        request.getMaintenanceIncluded().ifPresent(existing::setMaintenanceIncluded);
-        request.getContent().ifPresent(content -> {
-            validateContent(content);
-            existing.setContent(content.trim());
-        });
-        request.getDate().ifPresent(existing::setDate);
-        request.getImagePaths().ifPresent(paths -> existing.setImagePaths(sanitizeImagePaths(paths)));
-
-        reviewRepository.save(existing);
-
-        // update stats for affected zones
-        zoneService.recalculateZoneStats(existing.getZoneId());
-        if (originalZoneId != existing.getZoneId()) {
-            zoneService.recalculateZoneStats(originalZoneId);
-        }
-        return existing;
-    }
-
     public void deleteReview(int reviewId) {
         Review review = getReviewById(reviewId);
         reviewRepository.deleteById(reviewId);
         zoneService.recalculateZoneStats(review.getZoneId());
     }
 
-    public List<Review> searchReviews(String keyword) {
-        if (keyword == null || keyword.isBlank()) {
-            return List.of();
-        }
-        return reviewRepository.searchByKeyword(keyword.trim());
-    }
 
     private Zone ensureZoneExists(int zoneId) {
         return zoneService.getZoneById(zoneId)
@@ -188,7 +128,7 @@ public class ReviewService {
 
     private String sanitizeTitle(String provided) {
         if (provided == null || provided.isBlank()) {
-            throw new IllegalArgumentException("Please enter a review title.");
+            throw new IllegalArgumentException("Enter title.");
         }
         return provided.trim();
     }

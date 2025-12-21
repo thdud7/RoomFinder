@@ -1,11 +1,8 @@
-package service.dto;
+package service;
 
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Represents the payload for creating a new review.
- */
 public class ReviewCreateRequest {
     private final int zoneId;
     private final String userId;

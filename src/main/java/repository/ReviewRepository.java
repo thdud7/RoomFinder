@@ -32,21 +32,6 @@ public class ReviewRepository extends JsonFileRepository<Review> {
                 .collect(Collectors.toList());
     }
 
-    public List<Review> findByUserId(String userId) {
-        return findAll().stream()
-                .filter(review -> review.getUserId().equals(userId))
-                .collect(Collectors.toList());
-    }
-
-    public List<Review> searchByKeyword(String keyword) {
-        String lowered = keyword.toLowerCase();
-        return findAll().stream()
-                .filter(review ->
-                        review.getContent().toLowerCase().contains(lowered) ||
-                                review.getNickname().toLowerCase().contains(lowered))
-                .collect(Collectors.toList());
-    }
-
     public synchronized Review save(Review review) {
         List<Review> reviews = readAll();
         reviews.removeIf(existing -> existing.getId() == review.getId());
