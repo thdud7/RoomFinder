@@ -10,9 +10,6 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Base repository that persists entities as JSON arrays under src/main/resources/data.
- */
 public abstract class JsonFileRepository<T> {
     private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper()
             .enable(SerializationFeature.INDENT_OUTPUT);
@@ -21,7 +18,8 @@ public abstract class JsonFileRepository<T> {
     private final TypeReference<List<T>> typeReference;
 
     protected JsonFileRepository(String dataFileName, TypeReference<List<T>> typeReference) {
-        this.dataFile = Path.of("src", "main", "resources", "data", dataFileName);
+        Path baseDir = Path.of("src", "main", "resources", "data");
+        this.dataFile = baseDir.resolve(dataFileName);
         this.typeReference = typeReference;
         ensureFile();
     }

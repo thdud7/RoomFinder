@@ -15,17 +15,6 @@ public class UserService {
         this.userRepository = userRepository;
     }
 
-    public List<User> getAllUsers() {
-        return userRepository.findAll();
-    }
-
-    public Optional<User> getUserById(String userId) {
-        return userRepository.findById(userId);
-    }
-
-    public User createUser(String nickname) {
-        return createUser(nickname, null);
-    }
 
     public User createUser(String nickname, String password) {
         if (nickname == null || nickname.isBlank()) {
@@ -34,7 +23,7 @@ public class UserService {
 
         String trimmed = nickname.trim();
         String newId = generateUniqueUserId();
-        User newUser = new User(newId, trimmed, password, LocalDate.now().toString());
+        User newUser = new User(newId, trimmed, password);
         return userRepository.save(newUser);
     }
 

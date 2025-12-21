@@ -1,6 +1,7 @@
 package pages;
 
-import app.AppState;
+import app.AppConfig;
+import components.RoundButton;
 import model.Review;
 import model.User;
 import model.Zone;
@@ -17,7 +18,6 @@ import java.util.List;
 import java.util.function.Consumer;
 
 public class ReviewFormFrame extends JFrame {
-    private static final Cursor HAND_CURSOR = Cursor.getPredefinedCursor(Cursor.HAND_CURSOR);
     private final int zoneId;
     private final Consumer<Review> onCreated;
     private final ZoneService zoneService;
@@ -36,9 +36,9 @@ public class ReviewFormFrame extends JFrame {
     public ReviewFormFrame(int zoneId, Consumer<Review> onCreated) {
         this.zoneId = zoneId;
         this.onCreated = onCreated;
-        this.zoneService = AppState.zones();
-        this.reviewService = AppState.reviews();
-        this.currentUser = AppState.currentUser()
+        this.zoneService = AppConfig.zones();
+        this.reviewService = AppConfig.reviews();
+        this.currentUser = AppConfig.currentUser()
                 .orElseThrow(() -> new IllegalStateException("Login is required."));
 
         Zone zone = zoneService.getZoneById(zoneId)
@@ -89,8 +89,6 @@ public class ReviewFormFrame extends JFrame {
     private JComponent createZoneInfoPanel(Zone zone) {
         JLabel zoneLabel = new JLabel("Selected Zone: " + zone.getName());
         zoneLabel.setFont(new Font("SansSerif", Font.BOLD, 18));
-        JLabel descLabel = new JLabel(
-                zone.getDescription() == null ? "No zone description" : zone.getDescription());
 
         JPanel panel = new JPanel();
         panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
@@ -99,7 +97,6 @@ public class ReviewFormFrame extends JFrame {
         panel.add(Box.createVerticalStrut(4));
         panel.add(zoneLabel);
         panel.add(Box.createVerticalStrut(4));
-        panel.add(descLabel);
         return panel;
     }
 
@@ -122,8 +119,8 @@ public class ReviewFormFrame extends JFrame {
 
         JPanel moneyRow = new JPanel(new GridLayout(1, 2, 12, 0));
         moneyRow.setOpaque(false);
-        moneyRow.add(createInfoCard("Deposit (10k KRW)", depositField));
-        moneyRow.add(createInfoCard("Monthly Rent (10k KRW)", monthlyField));
+        moneyRow.add(createInfoCard("Deposit", depositField));
+        moneyRow.add(createInfoCard("Monthly Rent", monthlyField));
         costContainer.add(moneyRow);
 
         JPanel maintenanceWrapper = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
@@ -155,10 +152,14 @@ public class ReviewFormFrame extends JFrame {
 
         JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
         buttonPanel.setOpaque(false);
-        JButton submitButton = new JButton("Submit");
-        submitButton.setCursor(HAND_CURSOR);
-        JButton cancelButton = new JButton("Cancel");
-        cancelButton.setCursor(HAND_CURSOR);
+        RoundButton submitButton = new RoundButton("Submit", null,
+                new Color(0x0066B3), new Color(0x0066B3), 26);
+        submitButton.setForeground(Color.WHITE);
+        submitButton.setFont(new Font("SansSerif", Font.BOLD, 14));
+        RoundButton cancelButton = new RoundButton("Cancel", null,
+                new Color(0x6C757D), new Color(0x6C757D), 26);
+        cancelButton.setForeground(Color.WHITE);
+        cancelButton.setFont(new Font("SansSerif", Font.BOLD, 14));
         submitButton.addActionListener(e -> submitReview());
         cancelButton.addActionListener(e -> dispose());
         buttonPanel.add(cancelButton);
@@ -276,8 +277,10 @@ public class ReviewFormFrame extends JFrame {
         panel.setOpaque(false);
         imagePathsField.setEditable(false);
         updateImagePathPreview();
-        JButton pickerButton = new JButton("Select Files");
-        pickerButton.setCursor(HAND_CURSOR);
+        RoundButton pickerButton = new RoundButton("Select Files", null,
+                new Color(0xF0F4FA), new Color(0xF0F4FA), 20);
+        pickerButton.setForeground(new Color(0x0066B3));
+        pickerButton.setFont(new Font("SansSerif", Font.BOLD, 12));
         pickerButton.addActionListener(e -> chooseImageFiles());
         panel.add(imagePathsField, BorderLayout.CENTER);
         panel.add(pickerButton, BorderLayout.EAST);

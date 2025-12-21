@@ -1,7 +1,8 @@
 package pages;
 
-import app.AppState;
+import app.AppConfig;
 import components.ResizeImage;
+import components.RoundButton;
 import model.Review;
 import model.Zone;
 import model.User;
@@ -12,7 +13,6 @@ import javax.swing.*;
 import java.awt.*;
 import java.io.File;
 import java.util.Objects;
-import java.util.Optional;
 
 public class ReviewFrame extends CommonFrame {
     private static final Dimension LIST_THUMB_SIZE = new Dimension(80, 60);
@@ -43,12 +43,18 @@ public class ReviewFrame extends CommonFrame {
     private final JTextArea detailContentArea = new JTextArea();
     private final JPanel attachmentPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 10));
     private final JScrollPane attachmentScroll = new JScrollPane(attachmentPanel);
-    private final JButton deleteButton = new JButton("Delete");
+    private final RoundButton deleteButton = new RoundButton(
+            "Delete",
+            null,
+            new Color(0x959595),
+            new Color(0x959595),
+            26
+    );
     private Review selectedReview;
 
     public ReviewFrame(int zoneId) {
-        this.zoneService = AppState.zones();
-        this.reviewService = AppState.reviews();
+        this.zoneService = AppConfig.zones();
+        this.reviewService = AppConfig.reviews();
         this.zoneId = zoneId;
         deleteButton.setCursor(HAND_CURSOR);
 
@@ -74,8 +80,7 @@ public class ReviewFrame extends CommonFrame {
     private JComponent createZoneInfoPanel(Zone zone) {
         zoneNameLabel.setText(zone.getName());
         zoneNameLabel.setFont(new Font("SansSerif", Font.BOLD, 20));
-        zoneDescLabel.setText(Optional.ofNullable(zone.getDescription()).orElse("No zone description"));
-        zoneStatsLabel.setText(String.format("Average %.1f pts · %d reviews", zone.getAverageRating(), zone.getReviewCount()));
+        zoneStatsLabel.setText(String.format("Average %.1f stars · %d reviews", zone.getAverageRating(), zone.getReviewCount()));
 
         JPanel panel = new JPanel();
         panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
@@ -112,8 +117,10 @@ public class ReviewFrame extends CommonFrame {
         listScroll.getViewport().setOpaque(false);
         listScroll.getViewport().setBackground(new Color(0xEBEFF5));
 
-        JButton writeButton = new JButton(" Write Review", PENCIL_ICON);
-        writeButton.setCursor(HAND_CURSOR);
+        RoundButton writeButton = new RoundButton(" Write Review", PENCIL_ICON,
+                new Color(0xFFFFFF), new Color(0x000000), 26);
+        writeButton.setForeground(Color.black);
+        writeButton.setFont(new Font("SansSerif", Font.BOLD, 14));
         writeButton.addActionListener(e -> openReviewForm());
 
         JPanel panel = new JPanel(new BorderLayout(5, 5));
@@ -153,8 +160,9 @@ public class ReviewFrame extends CommonFrame {
         attachmentScroll.setOpaque(false);
         attachmentScroll.getViewport().setOpaque(false);
 
+        deleteButton.setForeground(Color.WHITE);
+        deleteButton.setFont(new Font("SansSerif", Font.BOLD, 14));
         deleteButton.setEnabled(false);
-        deleteButton.setCursor(HAND_CURSOR);
         deleteButton.addActionListener(e -> deleteSelectedReview());
 
         JPanel infoPanel = new JPanel();
@@ -280,8 +288,8 @@ public class ReviewFrame extends CommonFrame {
         if (review == null) {
             detailTitleLabel.setText("Select a review.");
             updateStarDisplay(0);
-            detailDepositLabel.setText("N/A");
-            detailMonthlyLabel.setText("N/A");
+            //detailDepositLabel.setText("N/A");
+            //detailMonthlyLabel.setText("N/A");
             detailMaintenanceCheck.setSelected(false);
             detailMaintenanceCheck.setText("Maintenance included");
             detailMetaLabel.setText("Date · Author");
@@ -320,7 +328,7 @@ public class ReviewFrame extends CommonFrame {
     }
 
     private String formatMoney(int value) {
-        return value > 0 ? value + " x10k KRW" : "N/A";
+        return value > 0 ? value + ",0000" : "N/A";
     }
 
     private String formattedTitle(Review review) {
@@ -491,7 +499,7 @@ public class ReviewFrame extends CommonFrame {
             this.selected = isSelected;
             if (review != null) {
                 thumbnailLabel.setIcon(loadThumbnail(review));
-                titleLabel.setText(String.format("%s · %d pts", titleOrDefault(review), review.getRating()));
+                titleLabel.setText(String.format("%s · %d stars", titleOrDefault(review), review.getRating()));
                 priceLabel.setText(String.format("Deposit %s / Monthly %s",
                         formatMoneyStatic(review.getDeposit()), formatMoneyStatic(review.getMonthly())));
             } else {
@@ -524,7 +532,7 @@ public class ReviewFrame extends CommonFrame {
         }
 
         private static String formatMoneyStatic(int value) {
-            return value > 0 ? value + " x10k KRW" : "N/A";
+            return value > 0 ? value + ",0000" : "N/A";
         }
 
         private static String titleOrDefault(Review review) {

@@ -1,15 +1,14 @@
 package pages;
 
-import app.AppState;
+import app.AppConfig;
+import components.RoundButton;
 import model.User;
-import service.UserService;
 
 import javax.swing.*;
 import java.awt.*;
 import java.util.function.Consumer;
 
 public class LoginPanel extends JPanel {
-    private final UserService userService = AppState.users();
     private final JTextField userIdField = new JTextField(20);
     private final JPasswordField passwordField = new JPasswordField(20);
     private final JLabel statusLabel = new JLabel(" ");
@@ -17,10 +16,6 @@ public class LoginPanel extends JPanel {
 
     public LoginPanel(Consumer<User> onSuccess) {
         this.onSuccess = onSuccess;
-        buildUI();
-    }
-
-    private void buildUI() {
         setLayout(new BorderLayout(10, 10));
         setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
 
@@ -76,8 +71,10 @@ public class LoginPanel extends JPanel {
         JPanel bottomPanel = new JPanel();
         bottomPanel.setLayout(new BoxLayout(bottomPanel, BoxLayout.Y_AXIS));
 
-        JButton loginButton = new JButton("Log In");
-        loginButton.setCursor(CommonFrame.HAND_CURSOR);
+        RoundButton loginButton = new RoundButton("Log In", null,
+                new Color(0x0066B3), new Color(0x0066B3), 28);
+        loginButton.setForeground(Color.WHITE);
+        loginButton.setFont(new Font("SansSerif", Font.BOLD, 14));
         loginButton.addActionListener(e -> attemptLogin());
         passwordField.addActionListener(e -> attemptLogin());
         userIdField.addActionListener(e -> attemptLogin());
@@ -88,7 +85,7 @@ public class LoginPanel extends JPanel {
         statusLabel.setForeground(Color.RED.darker());
         statusLabel.setAlignmentX(Component.RIGHT_ALIGNMENT);
 
-        JLabel guideLabel = new JLabel("test id: 1234 / pwd: 1234");
+        JLabel guideLabel = new JLabel("test1 : 1234/1234, test2 : 1111/1111");
         guideLabel.setFont(new Font("SansSerif", Font.PLAIN, 11));
 
         bottomPanel.add(guideLabel);
@@ -99,34 +96,22 @@ public class LoginPanel extends JPanel {
         add(bottomPanel, BorderLayout.SOUTH);
     }
 
-    public void resetFields() {
-        userIdField.setText("");
-        passwordField.setText("");
-        statusLabel.setText(" ");
-        SwingUtilities.invokeLater(userIdField::requestFocusInWindow);
-    }
-
     private void attemptLogin() {
         String userId = userIdField.getText().trim();
         String password = new String(passwordField.getPassword());
         if (userId.isBlank() || password.isBlank()) {
-            showError("Enter ID and password.");
+            statusLabel.setText("Enter ID and password.");
             return;
         }
 
-        userService.authenticate(userId, password)
-                .ifPresentOrElse(this::onLoginSuccess, () -> showError("Wrong ID or password"));
+        AppConfig.users().authenticate(userId, password)
+                .ifPresentOrElse(this::LoginSuccess, () -> statusLabel.setText("Wrong ID or password"));
     }
 
-    private void onLoginSuccess(User user) {
-        AppState.signIn(user);
+    private void LoginSuccess(User user) {
+        AppConfig.signIn(user);
         statusLabel.setText(" ");
-        if (onSuccess != null) {
-            onSuccess.accept(user);
-        }
+        onSuccess.accept(user);
     }
 
-    private void showError(String message) {
-        statusLabel.setText(message);
-    }
 }

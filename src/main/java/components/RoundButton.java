@@ -20,24 +20,6 @@ public class RoundButton extends JButton {
         setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
     }
 
-//    public RoundButton(String text, Color fill, Color stroke, int radius) {
-//        this(text, null, fill, stroke, radius);
-//    }
-//
-//    public void setFill(Color fill) {
-//        this.fill = fill;
-//        repaint();
-//    }
-//
-//    public void setStroke(Color stroke) {
-//        this.stroke = stroke;
-//        repaint();
-//    }
-//
-//    public void setRadius(int radius) {
-//        this.radius = radius;
-//        repaint();
-//    }
 
     @Override
     protected void paintComponent(Graphics g) {

@@ -50,10 +50,6 @@ public class Review {
         return id;
     }
 
-    public void setId(int id) {
-        this.id = id;
-    }
-
     public int getZoneId() {
         return zoneId;
     }
@@ -64,10 +60,6 @@ public class Review {
 
     public String getUserId() {
         return userId;
-    }
-
-    public void setUserId(String userId) {
-        this.userId = userId;
     }
 
     public String getNickname() {

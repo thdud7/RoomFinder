@@ -21,8 +21,8 @@ public class LandingFrame extends JFrame {
         content.setLayout(new BoxLayout(content, BoxLayout.Y_AXIS));
         content.add(Box.createVerticalGlue());
 
-        JLabel logoLabel = new JLabel(createLogoIcon(260));
-        logoLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
+        JLabel logo = new JLabel(createLogoIcon(260));
+        logo.setAlignmentX(Component.CENTER_ALIGNMENT);
 
         JLabel title = new JLabel("RoomFinder");
         title.setForeground(Color.WHITE);
@@ -36,7 +36,7 @@ public class LandingFrame extends JFrame {
         loginButton.setBorder(BorderFactory.createEmptyBorder(12, 40, 12, 40));
         loginButton.addActionListener(e -> showLoginDialog());
 
-        content.add(logoLabel);
+        content.add(logo);
         content.add(title);
         content.add(Box.createVerticalStrut(40));
         content.add(loginButton);

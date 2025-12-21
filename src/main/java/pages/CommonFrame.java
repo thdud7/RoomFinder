@@ -1,14 +1,12 @@
 package pages;
 
-import app.AppState;
+import app.AppConfig;
 import components.ResizeImage;
 import components.RoundButton;
 import model.User;
 
 import javax.swing.*;
 import java.awt.*;
-import java.net.URL;
-import java.util.Objects;
 
 public class CommonFrame extends JFrame {
     public static final Cursor HAND_CURSOR = Cursor.getPredefinedCursor(Cursor.HAND_CURSOR);
@@ -27,9 +25,9 @@ public class CommonFrame extends JFrame {
         nav.setBackground(new Color(0,102,179));
         nav.setPreferredSize(new Dimension(0, 80));
 
-        ImageIcon pingIcon = new ImageIcon(Objects.requireNonNull(
+        ImageIcon pingIcon = new ImageIcon(
                 CommonFrame.class.getResource("/assets/Ping.png"),
-                "assets/Ping.png"));
+                "assets/Ping.png");
         Image scaledPing = ResizeImage.scaleImage(pingIcon.getImage(), 32, 32);
         RoundButton homeButton = new RoundButton("Back to Map", new ImageIcon(scaledPing),
                 Color.WHITE, new Color(0, 102, 179), 26);
@@ -37,13 +35,13 @@ public class CommonFrame extends JFrame {
         homeButton.setForeground(new Color(0, 102, 179));
         homeButton.setFont(new Font("SansSerif", Font.BOLD, 18));
         homeButton.setPreferredSize(new Dimension(220, 45));
-        homeButton.addActionListener(e -> navigateHome());
+        homeButton.addActionListener(e -> showHome());
         JPanel leftPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 20, 20));
         leftPanel.setOpaque(false);
         leftPanel.add(homeButton);
 
 
-        JLabel user = new JLabel(getCurrentUserLabel());
+        JLabel user = new JLabel(getCurrentUserInfo());
         user.setForeground(Color.WHITE);
         user.setFont(new Font("SansSerif", Font.PLAIN, 16));
         user.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
@@ -66,23 +64,24 @@ public class CommonFrame extends JFrame {
         return nav;
     }
 
-    protected void navigateHome() {
+    protected void showHome() {
         dispose();
         SwingUtilities.invokeLater(HomeFrame::new);
     }
 
-    protected String getCurrentUserLabel() {
-        return AppState.currentUser()
-                .map(user -> user.getNickname() + " (" + user.getId() + ")")
+    protected String getCurrentUserInfo() {
+        return AppConfig.currentUser()
+                .map(User::getNickname)
+                .filter(nickname -> nickname != null && !nickname.isBlank())
                 .orElse("Guest");
     }
 
     protected User getCurrentUser() {
-        return AppState.currentUser().orElse(null);
+        return AppConfig.currentUser().orElse(null);
     }
 
     protected void logout() {
-        AppState.signOut();
+        AppConfig.signOut();
         SwingUtilities.invokeLater(() -> {
             for (Window window : Window.getWindows()) {
                 if (window instanceof JFrame) {
@@ -91,14 +90,6 @@ public class CommonFrame extends JFrame {
             }
             new LandingFrame();
         });
-    }
-
-    private static ImageIcon loadPingIcon() {
-        URL resource = Objects.requireNonNull(
-                CommonFrame.class.getResource("/assets/Ping.png"),
-                "assets/Ping.png");
-        ImageIcon icon = new ImageIcon(resource);
-        return new ImageIcon(ResizeImage.scaleImage(icon.getImage(), 32, 32));
     }
 
 }

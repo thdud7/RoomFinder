@@ -10,30 +10,23 @@ import service.ZoneService;
 
 import java.util.Optional;
 
-public final class AppState {
-    private static final UserRepository USER_REPO = new UserRepository();
-    private static final ReviewRepository REVIEW_REPO = new ReviewRepository();
-    private static final ZoneRepository ZONE_REPO = new ZoneRepository();
-
-    private static final ZoneService ZONE_SERVICE = new ZoneService(ZONE_REPO, REVIEW_REPO);
-    private static final UserService USER_SERVICE = new UserService(USER_REPO);
-    private static final ReviewService REVIEW_SERVICE = new ReviewService(REVIEW_REPO, ZONE_SERVICE, USER_REPO);
+public final class AppConfig {
 
     private static User currentUser;
 
-    private AppState() {
+    private AppConfig() {
     }
 
     public static UserService users() {
-        return USER_SERVICE;
+        return new UserService(new UserRepository());
     }
 
     public static ZoneService zones() {
-        return ZONE_SERVICE;
+        return new ZoneService(new ZoneRepository(), new ReviewRepository());
     }
 
     public static ReviewService reviews() {
-        return REVIEW_SERVICE;
+        return new ReviewService(new ReviewRepository(), new ZoneService(new ZoneRepository(), new ReviewRepository()), new UserRepository());
     }
 
     public static Optional<User> currentUser() {

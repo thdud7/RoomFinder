@@ -1,6 +1,6 @@
 package pages;
 
-import app.AppState;
+import app.AppConfig;
 import model.Zone;
 import service.ZoneService;
 
@@ -30,7 +30,7 @@ public class HomeFrame extends CommonFrame {
     private final int originalMapHeight;
 
     public HomeFrame() {
-        this.zoneService = AppState.zones();
+        this.zoneService = AppConfig.zones();
         MapImageResource mapImageResource = loadMapImage();
         this.originalMapImage = mapImageResource.original;
         this.mapImage = mapImageResource.scaled;
@@ -40,8 +40,13 @@ public class HomeFrame extends CommonFrame {
         this.zonesById = zones.stream()
                 .collect(Collectors.toMap(Zone::getId, zone -> zone));
         initZoneAreas();
-        //ensureDefaultPolygons();
-        buildUI();
+
+        setBackground(Color.WHITE);
+        JPanel contentPanel = new JPanel(new BorderLayout());
+        contentPanel.setOpaque(false);
+        contentPanel.add(createMapPanel(), BorderLayout.CENTER);
+        add(contentPanel, BorderLayout.CENTER);
+
         setVisible(true);
     }
 
@@ -83,20 +88,6 @@ public class HomeFrame extends CommonFrame {
         ));
     }
 
-    private void buildUI() {
-        setBackground(Color.WHITE);
-        JPanel contentPanel = new JPanel(new BorderLayout());
-        contentPanel.setOpaque(false);
-        contentPanel.add(createMapPanel(), BorderLayout.CENTER);
-        add(contentPanel, BorderLayout.CENTER);
-    }
-
-//    private void ensureDefaultPolygons() {
-//        for (Zone zone : zones) {
-//            zonePolygons.putIfAbsent(zone.getId(), defaultPolygonFor(zone.getId()));
-//        }
-//    }
-
     private JComponent createMapPanel() {
         MapPanel mapPanel = new MapPanel();
         JPanel container = new JPanel(new GridBagLayout());
@@ -129,9 +120,9 @@ public class HomeFrame extends CommonFrame {
     }
 
     private Polygon polygon(int... coordinates) {
-        if (originalMapWidth <= 0 || originalMapHeight <= 0) {
-            throw new IllegalStateException("Unable to load the original map dimensions.");
-        }
+//        if (originalMapWidth <= 0 || originalMapHeight <= 0) {
+//            throw new IllegalStateException("Unable to load the original map dimensions.");
+//        }
         double scaleX = MAP_SIZE.width / (double) originalMapWidth;
         double scaleY = MAP_SIZE.height / (double) originalMapHeight;
         int[] scaled = new int[coordinates.length];
@@ -140,9 +131,6 @@ public class HomeFrame extends CommonFrame {
             scaled[i + 1] = (int) Math.round(coordinates[i + 1] * scaleY);
         }
         coordinates = scaled;
-//        if (coordinates.length < 6 || coordinates.length % 2 != 0) {
-//            throw new IllegalArgumentException("Polygon coordinates require at least three (x,y) pairs.");
-//        }
         int points = coordinates.length / 2;
         int[] x = new int[points];
         int[] y = new int[points];
@@ -153,33 +141,15 @@ public class HomeFrame extends CommonFrame {
         return new Polygon(x, y, points);
     }
 
-//    private Polygon defaultPolygonFor(int zoneId) {
-//        int column = (zoneId - 1) % 4;
-//        int row = (zoneId - 1) / 4;
-//        int x = 40 + column * 180;
-//        int y = 420 + row * 110;
-//        Rectangle fallback = new Rectangle(x, y, 150, 80);
-//        double scaleX = originalMapWidth / (double) MAP_SIZE.width;
-//        double scaleY = originalMapHeight / (double) MAP_SIZE.height;
-//        return polygon(
-//                (int) Math.round(fallback.x * scaleX), (int) Math.round(fallback.y * scaleY),
-//                (int) Math.round((fallback.x + fallback.width) * scaleX), (int) Math.round(fallback.y * scaleY),
-//                (int) Math.round((fallback.x + fallback.width) * scaleX), (int) Math.round((fallback.y + fallback.height) * scaleY),
-//                (int) Math.round(fallback.x * scaleX), (int) Math.round((fallback.y + fallback.height) * scaleY)
-//        );
-//    }
-
     private class MapPanel extends JPanel {
         private final Font titleFont = new Font("SansSerif", Font.BOLD, 15);
         private final Font subtitleFont = new Font("SansSerif", Font.PLAIN, 12);
-        //private final Image originalImage;
         private Integer hoveredZoneId = null;
 
         MapPanel() {
             setPreferredSize(MAP_SIZE);
             setOpaque(true);
             setBackground(Color.WHITE);
-            //this.originalImage = originalMapImage;
             addMouseListener(new MouseAdapter() {
                 @Override
                 public void mouseClicked(MouseEvent e) {
@@ -240,18 +210,6 @@ public class HomeFrame extends CommonFrame {
             g2.dispose();
         }
 
-//        private Point scaleToOriginalCoordinates(Point point) {
-//            int drawW = getWidth();
-//            int drawH = getHeight();
-//            int originalW = originalImage.getWidth(null);
-//            int originalH = originalImage.getHeight(null);
-//            if (originalW <= 0 || originalH <= 0 || drawW <= 0 || drawH <= 0) {
-//                return new Point(point);
-//            }
-//            int xOriginal = point.x * originalW / drawW;
-//            int yOriginal = point.y * originalH / drawH;
-//            return new Point(xOriginal, yOriginal);
-//        }
 
         private void handleZoneClick(Point point) {
             for (Map.Entry<Integer, Polygon> entry : zonePolygons.entrySet()) {
@@ -260,13 +218,6 @@ public class HomeFrame extends CommonFrame {
                 if (polygon.contains(point)) {
                     Zone zone = zonesById.get(zoneId);
                     openReviewListPage(zone);
-//                    if (zone != null) {
-//                        openReviewListPage(zone);
-//                    } else {
-//                        JOptionPane.showMessageDialog(MapPanel.this,
-//                                "This zone has not been registered yet. Please contact an administrator.",
-//                                "Unregistered Zone", JOptionPane.INFORMATION_MESSAGE);
-//                    }
                     return;
                 }
             }
