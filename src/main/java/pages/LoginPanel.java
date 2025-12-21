@@ -25,18 +25,7 @@ public class LoginPanel extends JPanel {
 
         JPanel formPanel = new JPanel(new GridBagLayout());
 
-        GridBagConstraints labelConstraints = new GridBagConstraints();
-        labelConstraints.insets = new Insets(8, 8, 8, 8);
-        labelConstraints.anchor = GridBagConstraints.EAST;
-        labelConstraints.fill = GridBagConstraints.NONE;
-        labelConstraints.weightx = 0;
 
-        GridBagConstraints fieldConstraints = new GridBagConstraints();
-        fieldConstraints.insets = new Insets(8, 8, 8, 8);
-        fieldConstraints.anchor = GridBagConstraints.WEST;
-        fieldConstraints.fill = GridBagConstraints.HORIZONTAL;
-        fieldConstraints.weightx = 1.0;
-        fieldConstraints.ipady = 10;
 
         Font fieldFont = new Font("SansSerif", Font.PLAIN, 16);
         userIdField.setFont(fieldFont);
@@ -51,6 +40,13 @@ public class LoginPanel extends JPanel {
 
         userIdField.setColumns(20);
         passwordField.setColumns(20);
+
+        GridBagConstraints labelConstraints = new GridBagConstraints();
+        labelConstraints.insets = new Insets(8, 8, 8, 8);
+
+        GridBagConstraints fieldConstraints = new GridBagConstraints();
+        fieldConstraints.insets = new Insets(8, 8, 8, 8);
+        fieldConstraints.ipady = 10;
 
         labelConstraints.gridx = 0;
         labelConstraints.gridy = 0;

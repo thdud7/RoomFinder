@@ -25,14 +25,14 @@ public class HomeFrame extends CommonFrame {
     private final List<Zone> zones;
     private final Map<Integer, Zone> zonesById;
     private final Image mapImage;
-    private final Image originalMapImage;
+    //private final Image originalMapImage;
     private final int originalMapWidth;
     private final int originalMapHeight;
 
     public HomeFrame() {
         this.zoneService = AppConfig.zones();
         MapImageResource mapImageResource = loadMapImage();
-        this.originalMapImage = mapImageResource.original;
+        //this.originalMapImage = mapImageResource.original;
         this.mapImage = mapImageResource.scaled;
         this.originalMapWidth = mapImageResource.originalWidth;
         this.originalMapHeight = mapImageResource.originalHeight;
@@ -98,7 +98,7 @@ public class HomeFrame extends CommonFrame {
 
     private void openReviewListPage(Zone zone) {
         dispose();
-        new ReviewFrame(zone.getId());
+        SwingUtilities.invokeLater(() -> new ReviewFrame(zone.getId()));
     }
 
     private MapImageResource loadMapImage() {
@@ -120,9 +120,6 @@ public class HomeFrame extends CommonFrame {
     }
 
     private Polygon polygon(int... coordinates) {
-//        if (originalMapWidth <= 0 || originalMapHeight <= 0) {
-//            throw new IllegalStateException("Unable to load the original map dimensions.");
-//        }
         double scaleX = MAP_SIZE.width / (double) originalMapWidth;
         double scaleY = MAP_SIZE.height / (double) originalMapHeight;
         int[] scaled = new int[coordinates.length];
@@ -142,8 +139,6 @@ public class HomeFrame extends CommonFrame {
     }
 
     private class MapPanel extends JPanel {
-        private final Font titleFont = new Font("SansSerif", Font.BOLD, 15);
-        private final Font subtitleFont = new Font("SansSerif", Font.PLAIN, 12);
         private Integer hoveredZoneId = null;
 
         MapPanel() {
@@ -177,9 +172,7 @@ public class HomeFrame extends CommonFrame {
         @Override
         protected void paintComponent(Graphics g) {
             super.paintComponent(g);
-            if (mapImage != null) {
-                g.drawImage(mapImage, 0, 0, MAP_SIZE.width, MAP_SIZE.height, null);
-            }
+            g.drawImage(mapImage, 0, 0, MAP_SIZE.width, MAP_SIZE.height, null);
 
             Graphics2D g2 = (Graphics2D) g.create();
             g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
@@ -201,10 +194,9 @@ public class HomeFrame extends CommonFrame {
 
                 String zoneName = zone.getName();
                 String stats = String.format("%d reviews", zone.getReviewCount());
-                //String stats = String.format("%.1f pts / %d reviews", zone.getAverageRating(), zone.getReviewCount());
 
-                drawLabel(g2, zoneName, centerX, centerY - 8, titleFont);
-                drawLabel(g2, stats, centerX, centerY + 16, subtitleFont);
+                drawLabel(g2, zoneName, centerX, centerY - 8, new Font("SansSerif", Font.BOLD, 15));
+                drawLabel(g2, stats, centerX, centerY + 16, new Font("SansSerif", Font.PLAIN, 12));
             });
 
             g2.dispose();
