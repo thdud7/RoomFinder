@@ -7,9 +7,11 @@ import model.User;
 
 import javax.swing.*;
 import java.awt.*;
+import java.nio.file.Path;
 
 public class CommonFrame extends JFrame {
     public static final Cursor HAND_CURSOR = Cursor.getPredefinedCursor(Cursor.HAND_CURSOR);
+    private static final Path ASSETS_DIR = Path.of("src", "main", "java", "assets");
 
     public CommonFrame() {
         setTitle("Room Finder");
@@ -25,9 +27,8 @@ public class CommonFrame extends JFrame {
         nav.setBackground(new Color(0,102,179));
         nav.setPreferredSize(new Dimension(0, 80));
 
-        ImageIcon pingIcon = new ImageIcon(
-                CommonFrame.class.getResource("/assets/Ping.png"),
-                "assets/Ping.png");
+        Path pingPath = ASSETS_DIR.resolve("Ping.png");
+        ImageIcon pingIcon = new ImageIcon(pingPath.toString());
         Image scaledPing = ResizeImage.scaleImage(pingIcon.getImage(), 32, 32);
         RoundButton homeButton = new RoundButton("Back to Map", new ImageIcon(scaledPing),
                 Color.WHITE, new Color(0, 102, 179), 26);

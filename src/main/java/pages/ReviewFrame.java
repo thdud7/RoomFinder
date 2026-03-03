@@ -12,11 +12,12 @@ import service.ZoneService;
 import javax.swing.*;
 import java.awt.*;
 import java.io.File;
-import java.util.Objects;
+import java.nio.file.Path;
 
 public class ReviewFrame extends CommonFrame {
     private static final Dimension LIST_THUMB_SIZE = new Dimension(80, 60);
-    private static final Image DEFAULT_IMAGE = loadImage("/assets/defaultImage.png");
+    private static final Path ASSETS_DIR = Path.of("src", "main", "java", "assets");
+    private static final Image DEFAULT_IMAGE = loadImage("defaultImage.png");
     private static final ImageIcon DEFAULT_THUMB_ICON = new ImageIcon(
             ResizeImage.scaleImage(DEFAULT_IMAGE, LIST_THUMB_SIZE.width, LIST_THUMB_SIZE.height));
     private final ZoneService zoneService;
@@ -112,7 +113,7 @@ public class ReviewFrame extends CommonFrame {
         listScroll.getViewport().setOpaque(false);
         listScroll.getViewport().setBackground(new Color(0xEBEFF5));
 
-        RoundButton writeButton = new RoundButton(" Write Review", createIcon("/assets/pencil.png", 18, 18),
+        RoundButton writeButton = new RoundButton(" Write Review", createIcon("pencil.png", 18, 18),
                 new Color(0xFFFFFF), new Color(0x000000), 26);
         writeButton.setForeground(Color.black);
         writeButton.setFont(new Font("SansSerif", Font.BOLD, 14));
@@ -332,7 +333,7 @@ public class ReviewFrame extends CommonFrame {
     private void StarDisplay(int rating) {
         detailStarPanel.removeAll();
         for (int i = 1; i <= 5; i++) {
-            JLabel star = new JLabel(i <= rating ? createIcon("/assets/filledStar.png", 20, 20) : createIcon("/assets/emptyStar.png", 20, 20));
+            JLabel star = new JLabel(i <= rating ? createIcon("filledStar.png", 20, 20) : createIcon("emptyStar.png", 20, 20));
             detailStarPanel.add(star);
         }
         detailStarPanel.revalidate();
@@ -417,14 +418,14 @@ public class ReviewFrame extends CommonFrame {
         return new ImageIcon(scaled);
     }
 
-    private static Image loadImage(String path) {
-        return new ImageIcon(Objects.requireNonNull(
-                ReviewFrame.class.getResource(path),
-                path)).getImage();
+    private static Image loadImage(String fileName) {
+        String normalized = fileName.startsWith("/") ? fileName.substring(1) : fileName;
+        Path path = ASSETS_DIR.resolve(normalized);
+        return new ImageIcon(path.toString()).getImage();
     }
 
-    private static ImageIcon createIcon(String path, int width, int height) {
-        Image image = loadImage(path);
+    private static ImageIcon createIcon(String fileName, int width, int height) {
+        Image image = loadImage(fileName);
         return new ImageIcon(ResizeImage.scaleImage(image, width, height));
     }
 

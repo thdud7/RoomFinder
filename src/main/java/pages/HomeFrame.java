@@ -9,7 +9,7 @@ import java.awt.*;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.image.BufferedImage;
-import java.net.URL;
+import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -18,6 +18,7 @@ import java.util.stream.Collectors;
 
 public class HomeFrame extends CommonFrame {
     private static final Dimension MAP_SIZE = new Dimension(1000, 600);
+    private static final Path ASSETS_DIR = Path.of("src", "main", "java", "assets");
 
     private final ZoneService zoneService;
 
@@ -102,8 +103,8 @@ public class HomeFrame extends CommonFrame {
     }
 
     private MapImageResource loadMapImage() {
-        URL resource = Objects.requireNonNull(HomeFrame.class.getResource("/assets/map.png"), "assets/map.png");
-        ImageIcon icon = new ImageIcon(resource);
+        Path mapPath = ASSETS_DIR.resolve("map.png");
+        ImageIcon icon = new ImageIcon(mapPath.toString());
 
         BufferedImage original = new BufferedImage(icon.getIconWidth(), icon.getIconHeight(), BufferedImage.TYPE_INT_ARGB);
         Graphics2D gOriginal = original.createGraphics();

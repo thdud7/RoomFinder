@@ -54,12 +54,20 @@ public class Review {
         return zoneId;
     }
 
+    public void setId(int id) {
+        this.id = id;
+    }
+
     public void setZoneId(int zoneId) {
         this.zoneId = zoneId;
     }
 
     public String getUserId() {
         return userId;
+    }
+
+    public void setUserId(String userId) {
+        this.userId = userId;
     }
 
     public String getNickname() {

@@ -6,8 +6,10 @@ import model.User;
 
 import javax.swing.*;
 import java.awt.*;
+import java.nio.file.Path;
 
 public class LandingFrame extends JFrame {
+    private static final Path ASSETS_DIR = Path.of("src", "main", "java", "assets");
     private JDialog loginDialog;
 
     public LandingFrame() {
@@ -68,7 +70,8 @@ public class LandingFrame extends JFrame {
     }
 
     private ImageIcon createLogoIcon(int size) {
-        ImageIcon icon = new ImageIcon(LandingFrame.class.getResource("/assets/homeIcon.png"));
+        Path iconPath = ASSETS_DIR.resolve("homeIcon.png");
+        ImageIcon icon = new ImageIcon(iconPath.toString());
         return new ImageIcon(ResizeImage.scaleImage(icon.getImage(), size, size));
     }
 }
