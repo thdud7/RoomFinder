@@ -1,50 +1,46 @@
-바로 문서 형태로 정리해볼게.
-이 문서만 있으면 Codex가 백엔드/서비스 레이어 + JSON 저장 구조까지 충분히 구현할 수 있게 설계해둘게.
+# Document Purpose
+This specification collects everything needed to implement the backend/service layer plus the JSON storage layout for the project.
 
 ---
 
-# 1. 시스템 개요
+# 1. System Overview
 
-## 1.1. 프로젝트 이름(가칭)
+## 1.1. Working Name
 
-**RoomMap** – 지도 기반 자취방/원룸 후기 관리 프로그램
+**RoomFinder** – map-based studio/off-campus housing review manager
 
-## 1.2. 주요 기능
+## 1.2. Core Features
 
-* 캠퍼스 주변을 **구역(Zone)** 으로 나눠서 지도에 표시
-* 각 구역별 **원룸/자취방 후기(Review)** 목록 조회
-* 특정 후기를 클릭하면 **상세 정보** 보기
-* 후기에는 다음 정보가 포함됨:
-
-  * 평점(1–5)
-  * 보증금, 월세, 관리비 포함 여부
-  * 방에 대한 텍스트 후기
-  * 작성자 닉네임 & 사용자 ID
-  * 작성 날짜
-  * 선택적 사진 경로(0개 이상)
-* 데이터는 **JSON 파일(reviews.json, users.json, zones.json)** 로 저장/불러오기
-  (별도 DBMS 설치 없이 동작)
+* Divide the campus neighborhood into **zones** highlighted on a map.
+* Display the **review list** per zone.
+* Show **detailed information** when a review is selected.
+* Review fields include:
+  * Rating (1–5)
+  * Deposit, monthly rent, and maintenance-included flag
+  * Free-form text content
+  * Author nickname & user ID
+  * Written date
+  * Optional image paths (zero or more)
+* All data is loaded from and persisted to **JSON files (`reviews.json`, `users.json`, `zones.json`)** so the app runs with no extra DBMS.
 
 ---
 
-# 2. ERD (논리 데이터 모델)
+# 2. ERD (Logical Data Model)
 
-JSON 파일을 쓰지만, 구조 설계를 위해 **관계형 ERD** 로 기술한다.
+Even though JSON files are used, the structures are described as a **relational ERD** for clarity.
 
-## 2.1. 엔티티 목록
+## 2.1. Entities
 
-* `User` : 후기 작성자
-* `Zone` : 지도 상의 구역(예: 정문 앞, 후문 원룸촌 등)
-* `Review` : 방/구역에 대한 후기
+* `User`: review author
+* `Zone`: geographical area on the map (Main Gate, Back Gate, etc.)
+* `Review`: feedback for a room/zone
 
-## 2.2. 관계
+## 2.2. Relationships
 
 * **User 1 : N Review**
-
-  * 한 사용자는 여러 개의 후기를 작성할 수 있다.
+  * One user may write multiple reviews.
 * **Zone 1 : N Review**
-
-  * 하나의 구역에는 여러 개의 후기가 속할 수 있다.
+  * Each zone can hold multiple reviews.
 
 ASCII ERD:
 
@@ -67,85 +63,78 @@ monthly
 maintenanceIncluded
 content
 date
-imagePaths (JSON 배열)
+imagePaths (JSON array)
 ```
 
----
-
-## 2.3. 엔티티 상세 정의
+## 2.3. Entity Details
 
 ### 2.3.1. User
 
-| 필드명       | 타입     | 제약조건                  | 설명                   |
-| --------- | ------ | --------------------- | -------------------- |
-| id        | String | PK, 4자리 숫자 문자열        | 사용자 ID (예: `"8347"`) |
-| nickname  | String | NOT NULL              | 화면에 보여줄 닉네임          |
-| createdAt | String | ISO 날짜 `"YYYY-MM-DD"` | 계정 생성일(간단용)          |
+| Field   | Type   | Constraints                | Notes                             |
+|---------|--------|---------------------------|-----------------------------------|
+| id      | String | PK, 4-digit numeric text  | Example: `"8347"`                |
+| nickname| String | NOT NULL                  | Shown on the UI                   |
+| createdAt| String| ISO date `"YYYY-MM-DD"`  | Account creation date             |
 
-> 실제 저장 위치: `data/users.json`
-> JSON 형태: User 객체 배열
+> Stored in `data/users.json` as an array of User objects.
 
-예시 (`users.json`):
+Example:
 
 ```json
 [
   {
     "id": "8347",
-    "nickname": "컴공21",
+    "nickname": "CS21",
     "createdAt": "2025-11-25"
   },
   {
     "id": "1290",
-    "nickname": "고양이좋아",
+    "nickname": "CatLover",
     "createdAt": "2025-11-26"
   }
 ]
 ```
 
----
-
 ### 2.3.2. Zone
 
-| 필드명           | 타입     | 제약조건      | 설명                   |
-| ------------- | ------ | --------- | -------------------- |
-| id            | int    | PK        | 구역 ID                |
-| name          | String | NOT NULL  | 구역 이름 (예: "정문 원룸촌")  |
-| description   | String | NULL 허용   | 한 줄 설명               |
-| averageRating | float  | 계산 필드(옵션) | 해당 구역의 평균 평점 (캐시용)   |
-| reviewCount   | int    | 계산 필드(옵션) | 해당 구역에 속한 후기 수 (캐시용) |
+| Field         | Type   | Constraints        | Notes                                   |
+|---------------|--------|--------------------|-----------------------------------------|
+| id            | int    | PK                  | Zone ID                                 |
+| name          | String | NOT NULL            | Zone name (example: "Side Gate")       |
+| description   | String | NULL allowed        | One-line description                    |
+| averageRating | float  | Derived/optional    | Cached average rating                   |
+| reviewCount   | int    | Derived/optional    | Cached review count                     |
 
-> 실제 저장 위치: `data/zones.json`
+> Stored in `data/zones.json`.
 
-예시 (`zones.json`):
+Example:
 
 ```json
 [
-  { "id": 1, "name": "정문 원룸촌", "description": "정문 근처 원룸 밀집 지역", "averageRating": 4.2, "reviewCount": 5 },
-  { "id": 2, "name": "후문 고시원/원룸", "description": "조용하지만 오래된 건물 많음", "averageRating": 3.8, "reviewCount": 3 }
+  { "id": 1, "name": "Side Gate", "description": "Cluster of studio apartments near the main gate", "averageRating": 4.2, "reviewCount": 5 },
+  { "id": 2, "name": "Yaksa", "description": "Quiet area with plenty of older buildings", "averageRating": 3.8, "reviewCount": 3 }
 ]
 ```
 
----
-
 ### 2.3.3. Review
 
-| 필드명                 | 타입       | 제약조건                   | 설명                         |
-| ------------------- | -------- | ---------------------- | -------------------------- |
-| id                  | int      | PK                     | 후기 고유 ID                   |
-| zoneId              | int      | FK → Zone.id, NOT NULL | 어느 구역에 대한 후기인지             |
-| userId              | String   | FK → User.id, NOT NULL | 작성자 사용자 ID (4자리 문자열)       |
-| nickname            | String   | NOT NULL               | 작성자 닉네임(중복 저장, User와 별개)   |
-| rating              | int      | 1~5                    | 평점                         |
-| deposit             | int      | 0 이상                   | 보증금 (단위: 만원)               |
-| monthly             | int      | 0 이상                   | 월세 (단위: 만원)                |
-| maintenanceIncluded | boolean  | NOT NULL               | 관리비 포함 여부 (`true`/`false`) |
-| content             | String   | NOT NULL               | 후기 본문                      |
-| date                | String   | ISO 날짜 `"YYYY-MM-DD"`  | 작성 날짜                      |
-| imagePaths          | String[] | 빈 배열 허용                | 이미지 파일 상대 경로 리스트           |
+| Field                | Type     | Constraints                     | Notes                                      |
+|----------------------|----------|---------------------------------|--------------------------------------------|
+| id                   | int      | PK                              | Review ID                                  |
+| zoneId               | int      | FK → Zone.id, NOT NULL          | Zone reference                             |
+| userId               | String   | FK → User.id, NOT NULL          | Author user ID                             |
+| nickname             | String   | NOT NULL                        | Author nickname (denormalized)             |
+| rating               | int      | 1–5                             | Rating                                     |
+| deposit              | int      | ≥ 0                             | Deposit (units of ten-thousand KRW)        |
+| monthly              | int      | ≥ 0                             | Monthly rent (units of ten-thousand KRW)   |
+| maintenanceIncluded  | boolean  | NOT NULL                        | Maintenance cost bundled?                  |
+| content              | String   | NOT NULL                        | Review body                                |
+| date                 | String   | ISO `"YYYY-MM-DD"`             | Written date                               |
+| imagePaths           | String[] | Allow empty array               | Relative paths to uploaded images          |
 
-> 실제 저장 위치: `data/reviews.json`
+> Stored in `data/reviews.json`.
 
-예시 (`reviews.json`):
+Example:
 
 ```json
 [
@@ -153,12 +142,12 @@ imagePaths (JSON 배열)
     "id": 101,
     "zoneId": 1,
     "userId": "8347",
-    "nickname": "컴공21",
+    "nickname": "CS21",
     "rating": 4,
     "deposit": 500,
     "monthly": 45,
     "maintenanceIncluded": true,
-    "content": "방음은 약하지만 학교랑 진짜 가까워요.",
+    "content": "Soundproofing is weak but it is incredibly close to campus.",
     "date": "2025-11-25",
     "imagePaths": ["images/room_101_1.jpg"]
   },
@@ -166,12 +155,12 @@ imagePaths (JSON 배열)
     "id": 102,
     "zoneId": 1,
     "userId": "1290",
-    "nickname": "고양이좋아",
+    "nickname": "CatLover",
     "rating": 5,
     "deposit": 300,
     "monthly": 40,
     "maintenanceIncluded": false,
-    "content": "집주인 친절하고 채광 좋아요. 관리비는 별도예요.",
+    "content": "Great sunlight and my cat loves basking in it.",
     "date": "2025-11-26",
     "imagePaths": []
   }
@@ -180,83 +169,71 @@ imagePaths (JSON 배열)
 
 ---
 
-# 3. API 명세서 (논리적 REST / 서비스 레이어)
+# 3. API Specification (Logical REST / Service Layer)
 
-> ⚠ 실제 구현은 HTTP 서버가 아니라 **서비스 클래스 메서드** 로 매핑해도 됨.
-> 아래 명세는 *REST 스타일* 로 작성했지만, “어떤 입력을 받으면 어떤 JSON을 리턴해야 하는지”를 규정한 것이라고 보면 됨.
+> ⚠ Implementation can map these endpoints to service-class methods instead of a real HTTP server.
 
-예:
+Example mappings:
 
 * `GET /zones` → `ZoneService.getAllZones()`
-* `POST /zones/{zoneId}/reviews` → `ReviewService.createReview(zoneId, ReviewCreateRequest req)`
+* `POST /zones/{zoneId}/reviews` → `ReviewService.createReview(zoneId, request)`
 
----
-
-## 3.1. Zone 관련 API
+## 3.1. Zone APIs
 
 ### 3.1.1. GET /zones
 
-**설명**: 모든 구역 리스트 조회
+*Purpose*: fetch every zone.
 
-* **요청 파라미터**: 없음
-* **응답 200 OK**
+* Request params: none  
+* Response `200 OK`
 
 ```json
 [
   {
     "id": 1,
-    "name": "정문 원룸촌",
-    "description": "정문 근처 원룸 밀집 지역",
+    "name": "Side Gate",
+    "description": "Cluster of studio apartments near the main gate",
     "averageRating": 4.2,
     "reviewCount": 5
   },
   {
     "id": 2,
-    "name": "후문 고시원/원룸",
-    "description": "조용하지만 오래된 건물 많음",
+    "name": "Yaksa",
+    "description": "Quiet area with plenty of older buildings",
     "averageRating": 3.8,
     "reviewCount": 3
   }
 ]
 ```
 
----
-
 ### 3.1.2. GET /zones/{zoneId}
 
-**설명**: 특정 구역 정보 조회
+*Purpose*: fetch a single zone.
 
-* **요청 경로 변수**
-
-  * `zoneId` (int) – 구역 ID
-* **응답 200 OK**
+* Path variable: `zoneId` (int)
+* Response `200 OK`
 
 ```json
 {
   "id": 1,
-  "name": "정문 원룸촌",
-  "description": "정문 근처 원룸 밀집 지역",
+  "name": "Side Gate",
+  "description": "Cluster of studio apartments near the main gate",
   "averageRating": 4.2,
   "reviewCount": 5
 }
 ```
 
-* **응답 404 Not Found**: zoneId에 해당하는 구역이 없을 때
-
----
+* `404 Not Found` if the zone does not exist.
 
 ### 3.1.3. GET /zones/{zoneId}/reviews
 
-**설명**: 특정 구역에 속한 후기 리스트 조회
+*Purpose*: list reviews for a zone.
 
-* **요청 경로 변수**
-
-  * `zoneId` (int)
-* **옵션 쿼리 파라미터**
-
-  * `sort` = `"date"`(기본) / `"rating"`
-  * `order` = `"asc"` / `"desc"` (기본: `"desc"`)
-* **응답 200 OK**
+* Path variable: `zoneId` (int)  
+* Optional query params:
+  * `sort` = `"date"` (default) or `"rating"`
+  * `order` = `"asc"` or `"desc"` (default `"desc"`)
+* Response `200 OK`
 
 ```json
 [
@@ -264,12 +241,12 @@ imagePaths (JSON 배열)
     "id": 101,
     "zoneId": 1,
     "userId": "8347",
-    "nickname": "컴공21",
+    "nickname": "CS21",
     "rating": 4,
     "deposit": 500,
     "monthly": 45,
     "maintenanceIncluded": true,
-    "content": "방음은 약하지만 학교랑 진짜 가까워요.",
+    "content": "Soundproofing is weak but it is incredibly close to campus.",
     "date": "2025-11-25",
     "imagePaths": ["images/room_101_1.jpg"]
   },
@@ -277,116 +254,83 @@ imagePaths (JSON 배열)
     "id": 102,
     "zoneId": 1,
     "userId": "1290",
-    "nickname": "고양이좋아",
+    "nickname": "CatLover",
     "rating": 5,
     "deposit": 300,
     "monthly": 40,
     "maintenanceIncluded": false,
-    "content": "집주인 친절하고 채광 좋아요. 관리비는 별도예요.",
+    "content": "Great sunlight and my cat loves basking in it.",
     "date": "2025-11-26",
     "imagePaths": []
   }
 ]
 ```
 
----
-
-## 3.2. Review 관련 API
+## 3.2. Review APIs
 
 ### 3.2.1. POST /zones/{zoneId}/reviews
 
-**설명**: 특정 구역에 후기 작성
+*Purpose*: create a review for a zone.
 
-* **요청 경로 변수**
-
-  * `zoneId` (int)
-* **요청 바디 (JSON)**
+* Path variable: `zoneId` (int)
+* Request body:
 
 ```json
 {
   "userId": "8347",
-  "nickname": "컴공21",
+  "nickname": "CS21",
   "rating": 4,
   "deposit": 500,
   "monthly": 45,
   "maintenanceIncluded": true,
-  "content": "방음은 약하지만 학교랑 진짜 가까워요.",
+  "content": "Soundproofing is weak but it is incredibly close to campus.",
   "date": "2025-11-25",
   "imagePaths": ["images/room_101_1.jpg"]
 }
 ```
 
-* **검증 규칙**
-
-  * `rating` : 1~5 이내 정수
-  * `deposit`, `monthly`: 0 이상 정수
-  * `userId` : 존재하는 User.id 여야 함
-  * `nickname` : 빈 문자열 금지
-
-* **처리 로직**
-
-  1. `reviews.json` 을 읽어서 마지막 `id` 이후 값으로 새 `id` 부여
-  2. 새 Review 객체를 JSON 배열에 추가
-  3. `zones.json` 의 `averageRating`, `reviewCount` 업데이트(선택)
-  4. 저장 후 생성된 Review를 응답
-
-* **응답 201 Created**
+* Validation:
+  * `rating`: integer 1–5
+  * `deposit`, `monthly`: integers ≥ 0
+  * `userId`: must exist in `users.json`
+  * `nickname`: required/non-empty
+* Processing steps:
+  1. Read `reviews.json`, generate next ID (last ID + 1).
+  2. Append the new review.
+  3. Optionally recalc and update the zone’s `averageRating`/`reviewCount`.
+  4. Persist, then return the created review.
+* Response `201 Created`
 
 ```json
 {
   "id": 103,
   "zoneId": 1,
   "userId": "8347",
-  "nickname": "컴공21",
+  "nickname": "CS21",
   "rating": 4,
   "deposit": 500,
   "monthly": 45,
   "maintenanceIncluded": true,
-  "content": "방음은 약하지만 학교랑 진짜 가까워요.",
+  "content": "Soundproofing is weak but it is incredibly close to campus.",
   "date": "2025-11-25",
   "imagePaths": ["images/room_101_1.jpg"]
 }
 ```
-
----
 
 ### 3.2.2. GET /reviews/{reviewId}
 
-**설명**: 후기 상세 조회
+*Purpose*: fetch review details.
 
-* **요청 경로 변수**
-
-  * `reviewId` (int)
-* **응답 200 OK**
-
-```json
-{
-  "id": 101,
-  "zoneId": 1,
-  "userId": "8347",
-  "nickname": "컴공21",
-  "rating": 4,
-  "deposit": 500,
-  "monthly": 45,
-  "maintenanceIncluded": true,
-  "content": "방음은 약하지만 학교랑 진짜 가까워요.",
-  "date": "2025-11-25",
-  "imagePaths": ["images/room_101_1.jpg"]
-}
-```
-
-* **응답 404 Not Found**: 없는 후기 ID
-
----
+* Path variable: `reviewId` (int)
+* Response `200 OK` with the review JSON (same schema as above)
+* `404 Not Found` if the review does not exist.
 
 ### 3.2.3. PUT /reviews/{reviewId}
 
-**설명**: 후기 수정
+*Purpose*: update a review (partial updates allowed).
 
-* **요청 경로 변수**
-
-  * `reviewId` (int)
-* **요청 바디 (JSON)** – 수정 가능한 필드만 포함
+* Path variable: `reviewId` (int)
+* Request body (only include the fields to update):
 
 ```json
 {
@@ -394,94 +338,68 @@ imagePaths (JSON 배열)
   "deposit": 500,
   "monthly": 45,
   "maintenanceIncluded": true,
-  "content": "소음은 괜찮고 위치도 최고라서 별 5개 줍니다.",
+  "content": "Noise is acceptable and the location is amazing, so I’m giving it five stars.",
   "imagePaths": ["images/room_101_1.jpg", "images/room_101_2.jpg"]
 }
 ```
 
-* **처리 로직**
-
-  1. `reviews.json` 에서 해당 `reviewId` 를 가진 객체 검색
-  2. 존재하지 않으면 404
-  3. 전달된 필드만 덮어쓰기
-  4. `zones.json` 의 평균 평점 다시 계산(선택)
-* **응답 200 OK** – 수정된 전체 Review 객체
-
----
+* Processing:
+  1. Look up the review in `reviews.json`.
+  2. If absent → 404.
+  3. Overwrite only the provided fields.
+  4. Optionally recalc the zone’s stats.
+* Response `200 OK` with the fully updated review.
 
 ### 3.2.4. DELETE /reviews/{reviewId}
 
-**설명**: 후기 삭제
+*Purpose*: remove a review.
 
-* **요청 경로 변수**
+* Path variable: `reviewId` (int)
+* Processing:
+  1. Delete the entry from `reviews.json`.
+  2. Optionally recalc zone averages/counts.
+* Response `204 No Content`
 
-  * `reviewId` (int)
-* **처리 로직**
-
-  1. `reviews.json` 에서 해당 ID 제거
-  2. `zones.json` 의 평균 평점, 리뷰 수 재계산(선택)
-* **응답 204 No Content** – 바디 없음
-
----
-
-## 3.3. User 관련 API
+## 3.3. User APIs
 
 ### 3.3.1. POST /users
 
-**설명**: 새 사용자 생성 (간단한 닉네임 등록 용도)
+*Purpose*: create a user (minimal nickname registration flow).
 
-* **요청 바디**
+* Request body:
 
 ```json
 {
-  "nickname": "컴공21"
+  "nickname": "CS21"
 }
 ```
 
-* **처리 로직**
-
-  1. 랜덤한 4자리 숫자 문자열 생성 (중복 방지)
-  2. `users.json` 에 새 User 객체 추가
-  3. `createdAt` 는 오늘 날짜로 설정
-* **응답 201 Created**
+* Processing:
+  1. Generate a random 4-digit ID that is not already used.
+  2. Append the new user to `users.json`.
+  3. Set `createdAt` to today’s date.
+* Response `201 Created`
 
 ```json
 {
   "id": "8347",
-  "nickname": "컴공21",
+  "nickname": "CS21",
   "createdAt": "2025-11-25"
 }
 ```
-
----
 
 ### 3.3.2. GET /users/{userId}
 
-* **요청 경로 변수**
-
-  * `userId` (String, 예: `"8347"`)
-* **응답 200 OK**
-
-```json
-{
-  "id": "8347",
-  "nickname": "컴공21",
-  "createdAt": "2025-11-25"
-}
-```
-
-* **응답 404 Not Found**: 존재하지 않는 userId
-
----
+* Path variable: `userId` (String, e.g., `"8347"`)
+* Response `200 OK` with the user JSON
+* `404 Not Found` if the user does not exist
 
 ### 3.3.3. GET /users/{userId}/reviews
 
-**설명**: 특정 사용자가 작성한 모든 후기 조회
+*Purpose*: list every review written by a user.
 
-* **요청 경로 변수**
-
-  * `userId` (String)
-* **응답 200 OK**
+* Path variable: `userId` (String)
+* Response `200 OK`
 
 ```json
 [
@@ -489,30 +407,26 @@ imagePaths (JSON 배열)
     "id": 101,
     "zoneId": 1,
     "userId": "8347",
-    "nickname": "컴공21",
+    "nickname": "CS21",
     "rating": 4,
     "deposit": 500,
     "monthly": 45,
     "maintenanceIncluded": true,
-    "content": "방음은 약하지만 학교랑 진짜 가까워요.",
+    "content": "Soundproofing is weak but it is incredibly close to campus.",
     "date": "2025-11-25",
     "imagePaths": ["images/room_101_1.jpg"]
   }
 ]
 ```
 
----
-
-## 3.4. 통계/검색 API (선택 구현)
+## 3.4. Optional Search / Stats APIs
 
 ### 3.4.1. GET /search/reviews
 
-**설명**: 키워드로 후기 검색
+*Purpose*: search reviews by keyword.
 
-* **쿼리 파라미터**
-
-  * `keyword` (String, 필수) – content, nickname 에 포함되는 문자열
-* **응답 200 OK**
+* Query parameter: `keyword` (String, required) – matches against `content` and `nickname`
+* Response `200 OK`
 
 ```json
 [
@@ -520,12 +434,12 @@ imagePaths (JSON 배열)
     "id": 102,
     "zoneId": 1,
     "userId": "1290",
-    "nickname": "고양이좋아",
+    "nickname": "CatLover",
     "rating": 5,
     "deposit": 300,
     "monthly": 40,
     "maintenanceIncluded": false,
-    "content": "채광 좋아요. 고양이가 햇볕 쬐기 좋아함.",
+    "content": "Great sunlight and my cat loves basking in it.",
     "date": "2025-11-26",
     "imagePaths": []
   }
@@ -534,9 +448,9 @@ imagePaths (JSON 배열)
 
 ---
 
-# 4. 파일 구조 제안
+# 4. Suggested File Layout
 
-Codex가 참고하기 좋게 기본 디렉터리 구조도 같이 적어둘게.
+To make navigation easier, here is the recommended directory structure:
 
 ```text
 project-root/
@@ -568,8 +482,6 @@ project-root/
       ...
 ```
 
-* `repository` 계층은 위 API 명세를 기준으로 JSON 파일을 읽고/쓰는 책임을 지고,
-* `service` 계층은 검증, 정렬, 평균 평점 계산 등의 비즈니스 로직을 수행,
-* `controller` 계층은 Swing 화면 이벤트와 service를 연결하는 역할.
-
-
+* The **repository** layer reads/writes the JSON files described above.
+* The **service** layer implements validation, sorting, average rating calculations, and other business rules.
+* The **controller** layer wires Swing events to the relevant services.
